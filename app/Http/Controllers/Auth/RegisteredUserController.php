@@ -44,8 +44,14 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
+        // Quien se registra desde la web es cliente: no entra al sistema.
+        if (! $user->fresh()->tieneAccesoAlPanel()) {
+            return redirect()->route('login')
+                ->with('status', 'Registro completado. Los clientes no tienen acceso al sistema.');
+        }
+
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect($user->rutaInicio());
     }
 }

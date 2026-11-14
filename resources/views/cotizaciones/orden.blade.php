@@ -67,9 +67,9 @@
                         <button type="button" onclick="window.print()"
                             class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Imprimir resumen</button>
                         <a href="{{ route('admin.cotizaciones.create') }}"
-                            class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Nueva venta</a>
-                        <a href="{{ route('dashboard') }}"
-                            class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Volver al dashboard</a>
+                            class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Nueva cotización</a>
+                        <a href="{{ route('admin.cotizaciones.index') }}"
+                            class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Volver a cotizaciones</a>
                     </div>
                 </div>
 
@@ -77,8 +77,6 @@
                     <h3 class="text-sm font-bold text-slate-800">Resumen financiero</h3>
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>S/ {{ number_format($venta->subtotal, 2) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Descuento</dt><dd>-S/ {{ number_format($venta->descuento, 2) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Envío</dt><dd>S/ {{ number_format($venta->envio, 2) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500">IGV (18 %)</dt><dd>S/ {{ number_format($venta->igv, 2) }}</dd></div>
                         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold">
                             <dt>Total</dt><dd class="text-[var(--color-primary)]">S/ {{ number_format($venta->total, 2) }}</dd>

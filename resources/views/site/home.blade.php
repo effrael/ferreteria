@@ -1,8 +1,6 @@
 <x-public-layout>
 
-    {{-- ===================================================== --}}
-    {{-- 1. HERO                                               --}}
-    {{-- ===================================================== --}}
+
     <section class="relative overflow-hidden bg-surface">
         {{-- Manchas decorativas de fondo --}}
         <div aria-hidden="true"

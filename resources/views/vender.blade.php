@@ -21,6 +21,8 @@
             carrito: [],
             metodosPago: {{ Js::from($metodosPago) }},
             metodoPagoId: '',
+            clientes: {{ Js::from($clientes) }},
+            clienteId: '',
 
             get productosFiltrados() {
                 return this.productos.filter(p => {
@@ -74,16 +76,18 @@
                 this.carrito.splice(index, 1);
             },
 
-            get totalVenta() {
+            // Suma de los productos (precio de venta sin IGV).
+            get subtotal() {
                 return this.carrito.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
             },
 
-            get opExoneradas() {
-                return this.totalVenta;
+            // IGV del 18 % sobre el subtotal, redondeado a 2 decimales (igual que el servidor).
+            get igv() {
+                return Math.round((this.subtotal * 0.18 + Number.EPSILON) * 100) / 100;
             },
 
-            get igv() {
-                return 0;
+            get totalVenta() {
+                return this.subtotal + this.igv;
             },
 
             procesando: false,
@@ -108,6 +112,7 @@
                         },
                         body: JSON.stringify({
                             metodo_pago_id: this.metodoPagoId,
+                            cliente_id: this.clienteId || null,
                             items: this.carrito.map(item => ({
                                 producto_id: item.id,
                                 cantidad: item.cantidad

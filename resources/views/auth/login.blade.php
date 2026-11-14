@@ -44,7 +44,8 @@
 
         <!-- Password -->
         <div>
-            <div class="flex items-center justify-between">
+<!--
+        <div class="flex items-center justify-between">
                 <x-input-label for="password" :value="__('Contraseña')" class="text-slate-700 font-semibold" />
                 @if (Route::has('password.request'))
                     <a class="text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
@@ -52,7 +53,7 @@
                         {{ __('¿Olvidaste tu contraseña?') }}
                     </a>
                 @endif
-            </div>
+            </div>-->
 
             <x-text-input id="password" 
                 class="block mt-1.5 w-full rounded-xl border-slate-200 px-4 py-2.5 text-sm focus:border-primary focus:ring-primary" 

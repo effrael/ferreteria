@@ -100,10 +100,6 @@
                             </div>
                         </div>
 
-                        <div class="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-800">
-                            <strong>Pago simulado.</strong> No se consulta ninguna entidad financiera ni se verifica una transferencia real. No envíes dinero.
-                        </div>
-
                         <div class="flex items-center gap-3">
                             <a href="{{ route('admin.cotizaciones.show', $cotizacion) }}"
                                 class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Volver a cotización</a>
@@ -119,8 +115,6 @@
                     <h3 class="text-sm font-bold text-slate-800">Importe de la operación</h3>
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>S/ {{ number_format($cotizacion->subtotal, 2) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Descuento</dt><dd>-S/ {{ number_format($cotizacion->descuento, 2) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Envío</dt><dd>S/ {{ number_format($cotizacion->envio, 2) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500">IGV (18 %)</dt><dd>S/ {{ number_format($cotizacion->igv, 2) }}</dd></div>
                         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold">
                             <dt>Total</dt><dd class="text-[var(--color-primary)]">S/ {{ number_format($cotizacion->total, 2) }}</dd>

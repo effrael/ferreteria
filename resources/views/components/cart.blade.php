@@ -1,10 +1,4 @@
-<!-- resources/views/components/cart.blade.php -->
-<!-- ========================================================= -->
-<!-- COLUMNA DERECHA (5/12): CARRITO DE LA VENTA               -->
-<!-- Vive dentro del x-data de ventas.blade.php, por eso usa   -->
-<!-- carrito, cambiarCantidad(), eliminarItem(), opExoneradas, -->
-<!-- igv y totalVenta directamente.                            -->
-<!-- ========================================================= -->
+
 <div {{ $attributes->merge(['class' => 'lg:col-span-5 xl:col-span-4 flex flex-col h-full']) }}>
 
     <!-- Encabezado del carrito -->
@@ -111,11 +105,11 @@
 
         <dl class="space-y-1.5 text-sm">
             <div class="flex items-center justify-between text-slate-600">
-                <dt>Op. exoneradas</dt>
-                <dd class="font-medium" x-text="'S/ ' + opExoneradas.toFixed(2)"></dd>
+                <dt>Subtotal</dt>
+                <dd class="font-medium" x-text="'S/ ' + subtotal.toFixed(2)"></dd>
             </div>
             <div class="flex items-center justify-between text-slate-600">
-                <dt>IGV (0%)</dt>
+                <dt>IGV (18%)</dt>
                 <dd class="font-medium" x-text="'S/ ' + igv.toFixed(2)"></dd>
             </div>
             <div class="mt-2.5 flex items-center justify-between border-t border-slate-200 pt-2.5">
@@ -123,6 +117,20 @@
                 <dd class="text-xl font-extrabold text-primary" x-text="'S/ ' + totalVenta.toFixed(2)"></dd>
             </div>
         </dl>
+
+        <!-- Cliente: usuarios con rol 'cliente' activos (admin > Clientes). Vacío = público general -->
+        <div class="mt-4">
+            <label for="cliente_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Cliente
+            </label>
+            <select id="cliente_id" x-model="clienteId"
+                class="block w-full rounded-lg border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-primary">
+                <option value="">Público general</option>
+                <template x-for="cliente in clientes" :key="cliente.id">
+                    <option :value="cliente.id" x-text="cliente.name"></option>
+                </template>
+            </select>
+        </div>
 
         <!-- Método de pago: se llena con los métodos activos (admin > Métodos de pago) -->
         <div class="mt-4">

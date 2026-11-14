@@ -6,8 +6,6 @@
         ['label' => 'Inicio', 'route' => 'home'],
         ['label' => 'Nosotros', 'route' => 'nosotros'],
         ['label' => 'Precios', 'route' => 'precios'],
-        ['label' => 'FAQs', 'route' => 'faqs'],
-        ['label' => 'Contacto', 'route' => 'contacto'],
     ];
 @endphp
 
@@ -50,7 +48,7 @@
             <div class="hidden lg:flex shrink-0 items-center gap-2.5">
                 @auth
                     {{-- Solo quien tiene acceso al panel ve este botón; el resto va a su perfil. --}}
-                    <a href="{{ auth()->user()->tieneAccesoAlPanel() ? route('admin.ventas.index') : route('profile.edit') }}"
+                    <a href="{{ auth()->user()->tieneAccesoAlPanel() ? auth()->user()->rutaInicio() : route('profile.edit') }}"
                         class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 transition">
                         {{ auth()->user()->tieneAccesoAlPanel() ? 'Ir al panel' : 'Mi cuenta' }}
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -106,7 +104,7 @@
 
         <div class="mt-4 flex flex-col gap-2.5 border-t border-slate-100 pt-4">
             @auth
-                <a href="{{ auth()->user()->tieneAccesoAlPanel() ? route('admin.ventas.index') : route('profile.edit') }}"
+                <a href="{{ auth()->user()->tieneAccesoAlPanel() ? auth()->user()->rutaInicio() : route('profile.edit') }}"
                     class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 transition">
                     {{ auth()->user()->tieneAccesoAlPanel() ? 'Ir al panel' : 'Mi cuenta' }}
                 </a>

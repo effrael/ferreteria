@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'numero',
     'user_id',
     'cliente_id',
+    'cotizacion_id',   // módulo cotizaciones
+    'metodo_pago',     // módulo cotizaciones: nombre del método (texto)
+    'metodo_pago_id',  // punto de venta: FK a metodos_pagos
     'subtotal',
     'descuento',
     'envio',
@@ -52,5 +55,15 @@ class Ventas extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cliente_id');
+    }
+
+    public function cotizacion(): BelongsTo
+    {
+        return $this->belongsTo(Cotizacion::class, 'cotizacion_id');
+    }
+
+    public function metodoPago(): BelongsTo
+    {
+        return $this->belongsTo(MetodosPago::class, 'metodo_pago_id');
     }
 }

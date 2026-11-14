@@ -50,6 +50,20 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Credenciales correctas, pero el rol o el estado no permiten entrar.
+        $user = Auth::user();
+
+        if (! $user->tieneAccesoAlPanel()) {
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => $user->role === 'cliente'
+                    ? 'Los clientes no tienen acceso al sistema.'
+                    : 'Tu cuenta está desactivada. Comunícate con el administrador.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

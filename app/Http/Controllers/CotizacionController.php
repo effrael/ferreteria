@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cotizacion;
-use App\Models\MetodoPago;
+use App\Models\MetodosPago;
 use App\Models\Producto;
+use App\Models\User;
 use App\Models\Ventas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -43,12 +45,23 @@ class CotizacionController extends Controller
 
         $codigo = 'COT-' . str_pad((string) ((Cotizacion::max('id') ?? 0) + 1), 5, '0', STR_PAD_LEFT);
 
-        return view('cotizaciones.create', compact('productos', 'codigo'));
+        // Clientes = usuarios con rol 'cliente' y activos (módulo Clientes).
+        $clientes = User::where('role', 'cliente')
+            ->where('estado', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return view('cotizaciones.create', compact('productos', 'codigo', 'clientes'));
     }
 
     public function store(Request $request): RedirectResponse
     {
         $datos = $request->validate([
+            'cliente_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where('role', 'cliente')->where('estado', true),
+            ],
             'cliente_documento' => ['nullable', 'string', 'max:20'],
             'cliente_nombre' => ['nullable', 'string', 'max:150'],
             'cliente_contacto' => ['nullable', 'string', 'max:150'],
@@ -60,7 +73,15 @@ class CotizacionController extends Controller
             'items.*.cantidad' => ['required', 'integer', 'min:1'],
         ], [
             'items.required' => 'Agrega al menos un producto a la cotización.',
+            'cliente_id.exists' => 'El cliente seleccionado no está disponible.',
         ]);
+
+        // Si se eligió un cliente registrado, su nombre y correo salen de la BD, no del navegador.
+        if (! empty($datos['cliente_id'])) {
+            $cliente = User::find($datos['cliente_id']);
+            $datos['cliente_nombre'] = $cliente->name;
+            $datos['cliente_contacto'] = $datos['cliente_contacto'] ?: $cliente->email;
+        }
 
         // Si el mismo producto llega dos veces, sumamos las cantidades.
         $cantidades = [];
@@ -181,7 +202,7 @@ class CotizacionController extends Controller
         $cotizacion->load('detalles.producto');
 
         // Los métodos de pago salen de la base de datos (módulo Métodos de pago).
-        $metodos = MetodoPago::where('estado', true)->orderBy('id')->get();
+        $metodos = MetodosPago::where('estado', true)->orderBy('nombre')->get();
 
         return view('cotizaciones.pago', compact('cotizacion', 'metodos'));
     }
@@ -193,14 +214,14 @@ class CotizacionController extends Controller
         }
 
         $datos = $request->validate([
-            'metodo_pago_id' => ['required', 'exists:metodo_pagos,id'],
+            'metodo_pago_id' => ['required', Rule::exists('metodos_pagos', 'id')->where('estado', true)],
             'monto_recibido' => ['nullable', 'numeric', 'min:0'],
         ], [], [
             'metodo_pago_id' => 'método de pago',
             'monto_recibido' => 'monto recibido',
         ]);
 
-        $metodo = MetodoPago::findOrFail($datos['metodo_pago_id']);
+        $metodo = MetodosPago::findOrFail($datos['metodo_pago_id']);
         $total = (float) $cotizacion->total;
         $esEfectivo = mb_strtolower($metodo->nombre) === 'efectivo';
 
@@ -241,6 +262,7 @@ class CotizacionController extends Controller
                 'cliente_id' => null,
                 'cotizacion_id' => $cotizacion->id,
                 'metodo_pago' => $metodo->nombre,
+                'metodo_pago_id' => $metodo->id,
                 'subtotal' => $cotizacion->subtotal,
                 'descuento' => $cotizacion->descuento,
                 'envio' => $cotizacion->envio,

@@ -31,35 +31,53 @@
                 <div class="lg:col-span-2 space-y-5">
 
                     {{-- 01. Información del cliente --}}
-                    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+                    <section class="rounded-xl border border-slate-200 bg-white p-5 space-y-4"
+                        x-data="{
+                            clientes: {{ Js::from($clientes) }},
+                            clienteId: '{{ old('cliente_id') }}',
+                            nombre: {{ Js::from(old('cliente_nombre', '')) }},
+                            contacto: {{ Js::from(old('cliente_contacto', '')) }},
+                            elegirCliente() {
+                                const c = this.clientes.find(x => x.id == this.clienteId);
+                                this.nombre = c ? c.name : '';
+                                this.contacto = c ? (c.email ?? '') : '';
+                            },
+                        }">
                         <div>
                             <h3 class="text-sm font-bold text-slate-800">01. Información del cliente</h3>
-                            <p class="text-xs text-slate-400">Escribe los datos del cliente o déjalo como público general.</p>
+                            <p class="text-xs text-slate-400">Elige un cliente registrado, escribe sus datos o déjalo como público general.</p>
+                        </div>
+
+                        {{-- Clientes registrados: usuarios con rol cliente y activos --}}
+                        <div>
+                            <label for="cliente_id" class="block text-xs font-medium text-slate-600 mb-1">Cliente</label>
+                            <select id="cliente_id" name="cliente_id" x-model="clienteId" @change="elegirCliente()"
+                                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                                <option value="">Público general / escribir datos manualmente</option>
+                                <template x-for="c in clientes" :key="c.id">
+                                    <option :value="c.id" x-text="c.name" :selected="c.id == clienteId"></option>
+                                </template>
+                            </select>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">DNI / RUC</label>
-                                <div class="flex gap-2">
-                                    <input type="text" name="cliente_documento" maxlength="20" value="{{ old('cliente_documento') }}"
-                                        class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
-                                    {{-- Se activará cuando exista el módulo Clientes --}}
-                                    <button type="button" disabled title="Disponible cuando exista el módulo Clientes"
-                                        class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-400 cursor-not-allowed">
-                                        Buscar cliente
-                                    </button>
-                                </div>
+                                <input type="text" name="cliente_documento" maxlength="20" value="{{ old('cliente_documento') }}"
+                                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-medium text-slate-600 mb-1">Nombre o razón social</label>
-                                <input type="text" name="cliente_nombre" maxlength="150" value="{{ old('cliente_nombre') }}"
-                                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                                <input type="text" name="cliente_nombre" maxlength="150" x-model="nombre"
+                                    :readonly="clienteId !== ''"
+                                    :class="clienteId !== '' ? 'bg-slate-50 text-slate-500' : 'text-slate-700'"
+                                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-medium text-slate-600 mb-1">Información de contacto</label>
-                            <input type="text" name="cliente_contacto" maxlength="150" value="{{ old('cliente_contacto') }}"
+                            <input type="text" name="cliente_contacto" maxlength="150" x-model="contacto"
                                 placeholder="Teléfono o correo electrónico"
                                 class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 placeholder-slate-400">
                         </div>
@@ -152,23 +170,8 @@
                 <aside class="rounded-xl border border-slate-200 bg-white p-5 space-y-4 lg:sticky lg:top-20">
                     <h3 class="text-sm font-bold text-slate-800">Resumen de cotización</h3>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-600 mb-1">Descuento (S/)</label>
-                            <input type="number" step="0.01" min="0" name="descuento" x-model.number="descuento"
-                                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-600 mb-1">Envío (S/)</label>
-                            <input type="number" step="0.01" min="0" name="envio" x-model.number="envio"
-                                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                        </div>
-                    </div>
-
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd x-text="'S/ ' + subtotal.toFixed(2)"></dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Descuento</dt><dd x-text="'-S/ ' + desc.toFixed(2)"></dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Envío</dt><dd x-text="'S/ ' + env.toFixed(2)"></dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500">IGV (18 %)</dt><dd x-text="'S/ ' + igv.toFixed(2)"></dd></div>
                         <div class="flex justify-between border-t border-slate-200 pt-3 text-base font-bold">
                             <dt>Total</dt>
@@ -176,7 +179,7 @@
                         </div>
                     </dl>
 
-                    <p class="text-[11px] text-slate-400">IGV: 18 % sobre productos menos descuento. Descuento expresado en soles.</p>
+                    <p class="text-[11px] text-slate-400">IGV: 18 % sobre el subtotal de productos.</p>
 
                     <div class="space-y-2">
                         <button type="button" @click="calcular()"

@@ -18,12 +18,13 @@ class UserController extends Controller
         $buscar = $request->input('buscar');
         $filtro = $request->input('filtro', 'todos');
 
+        // Módulo Clientes: los clientes son usuarios con role = 'cliente'.
         $usuarios = User::query()
+            ->where('role', 'cliente')
             ->when($buscar, function ($query) use ($buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('name', 'like', "%{$buscar}%")
-                      ->orWhere('email', 'like', "%{$buscar}%")
-                      ->orWhere('role', 'like', "%{$buscar}%");
+                      ->orWhere('email', 'like', "%{$buscar}%");
                 });
             })
             ->when($filtro === 'activos', fn ($q) => $q->where('estado', true))
@@ -62,16 +63,21 @@ class UserController extends Controller
 
     public function show(User $user): View
     {
+        $this->autorizarGestion($user);
+
         return view('usuarios.show', compact('user'));
     }
 
     public function edit(User $user): View
     {
+        $this->autorizarGestion($user);
+
         return view('usuarios.edit', compact('user'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $this->autorizarGestion($user);
         $datos = $this->validar($request, $user);
 
         if (empty($datos['password'])) {
@@ -87,6 +93,8 @@ class UserController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
+        $this->autorizarGestion($user);
+
         if ($user->id === Auth::id()) {
             return redirect()->route('admin.usuarios.index')
                 ->with('error', 'No puedes desactivar tu propia cuenta.');
@@ -108,7 +116,8 @@ class UserController extends Controller
         return $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
-            'role'     => ['required', Rule::in(['administrador', 'vendedor', 'almacenero', 'cliente'])],
+            // El vendedor solo gestiona clientes; el administrador puede asignar cualquier rol.
+            'role'     => ['required', Rule::in($this->rolesPermitidos())],
             'password' => [
                 ($user || $esCliente) ? 'nullable' : 'required',
                 'string',
@@ -122,6 +131,23 @@ class UserController extends Controller
             'role'     => 'rol',
             'password' => 'contraseña',
         ]);
+    }
+
+    private function rolesPermitidos(): array
+    {
+        return Auth::user()->role === 'administrador'
+            ? ['administrador', 'vendedor', 'almacenero', 'cliente']
+            : ['cliente'];
+    }
+
+    /**
+     * Un vendedor no puede ver, editar ni desactivar usuarios que no sean clientes.
+     */
+    private function autorizarGestion(User $user): void
+    {
+        if (! in_array($user->role, $this->rolesPermitidos(), true)) {
+            abort(403, 'Solo puedes gestionar clientes.');
+        }
     }
 
     private function sincronizarRolSpatie(User $user, string $rol): void

@@ -204,10 +204,9 @@
                 Todos los planes incluyen
             </h2>
 
-            <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @php
                     $comunes = [
-                        ['Sin instalación', 'Entras desde el navegador de cualquier computadora.', 'M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z'],
                         ['Respaldo diario', 'Tu información se guarda todos los días, sin que hagas nada.', 'M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375 7.444 2.25 12 2.25s8.25 1.847 8.25 4.125zM3.75 6.375v11.25c0 2.278 3.694 4.125 8.25 4.125s8.25-1.847 8.25-4.125V6.375'],
                         ['Actualizaciones gratis', 'Cada módulo nuevo llega a tu cuenta sin costo extra.', 'M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99'],
                         ['Sin permanencia', 'Cancelas cuando quieras. No hay penalidad ni letra chica.', 'M8.25 9V5.25A2.25 2.25 0 0110.5 3h6a2.25 2.25 0 012.25 2.25v13.5A2.25 2.25 0 0116.5 21h-6a2.25 2.25 0 01-2.25-2.25V15m-3 0l-3-3m0 0l3-3m-3 3H15'],
@@ -232,9 +231,7 @@
     </section>
 
     {{-- ===================================================== --}}
-    {{-- 4. TABLA COMPARATIVA                                   --}}
-    {{-- ===================================================== --}}
-    <section class="bg-white py-20 sm:py-24">
+    {{-- 4. TABLA COMPARATIVA                  <section class="bg-white py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
             <div class="mx-auto max-w-2xl text-center">
@@ -319,12 +316,12 @@
                 </table>
             </div>
         </div>
-    </section>
+    </section>                   --}}
+    {{-- ===================================================== --}}
+  
 
     {{-- ===================================================== --}}
-    {{-- 5. DUDAS SOBRE EL PAGO                                 --}}
-    {{-- ===================================================== --}}
-    <section class="border-t border-slate-200/80 bg-surface py-20 sm:py-24">
+    {{-- 5. DUDAS SOBRE EL PAGO       <section class="border-t border-slate-200/80 bg-surface py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
@@ -370,11 +367,11 @@
             </div>
         </div>
     </section>
+                              --}}
+    {{-- ===================================================== --}}
 
     {{-- ===================================================== --}}
-    {{-- 6. LLAMADA FINAL                                       --}}
-    {{-- ===================================================== --}}
-    <section class="bg-white py-20 sm:py-24">
+    {{-- 6. LLAMADA FINAL       <section class="bg-white py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="relative overflow-hidden rounded-3xl bg-primary px-6 py-14 text-center sm:px-14">
                 <div aria-hidden="true"
@@ -408,5 +405,7 @@
             </div>
         </div>
     </section>
+                                    --}}
+    {{-- ===================================================== --}}
 
 </x-public-layout>

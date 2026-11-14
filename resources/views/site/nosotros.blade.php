@@ -1,8 +1,5 @@
 <x-public-layout title="Nosotros">
 
-    {{-- ===================================================== --}}
-    {{-- 1. ENCABEZADO DE PÁGINA                               --}}
-    {{-- ===================================================== --}}
     <section class="relative overflow-hidden border-b border-slate-200/80 bg-surface">
         <div aria-hidden="true"
             class="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-primary/10 blur-3xl"></div>
@@ -194,11 +191,6 @@
             </div>
         </div>
     </section>
-
-    {{-- ===================================================== --}}
-    {{-- 5. EL EQUIPO                                          --}}
-    {{-- ===================================================== --}}
-    {{-- IMPORTANTE: reemplaza los nombres y roles por los reales de tu equipo. --}}
     @php
         $equipo = [
             ['nombre' => 'Nombre Apellido', 'rol' => 'Desarrollo backend', 'iniciales' => 'E'],
@@ -207,88 +199,6 @@
         ];
     @endphp
 
-    <section class="border-y border-slate-200/80 bg-surface py-20 sm:py-24">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
-            <div class="mx-auto max-w-2xl text-center">
-                <h2 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-                    Quiénes estamos detrás
-                </h2>
-                <p class="mt-4 text-base leading-relaxed text-slate-600">
-                    Un equipo pequeño que diseña, programa y atiende el soporte. Cuando escribes,
-                    te responde alguien que conoce el código.
-                </p>
-            </div>
-
-            <div class="mx-auto mt-14 grid max-w-4xl grid-cols-1 gap-5 sm:grid-cols-3">
-                @foreach ($equipo as $persona)
-                    <div class="rounded-2xl border border-slate-100 bg-white p-7 text-center">
-                        <span
-                            class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary text-xl font-extrabold text-white shadow-lg shadow-primary/25">
-                            {{ $persona['iniciales'] }}
-                        </span>
-                        <h3 class="mt-5 text-base font-bold tracking-tight text-slate-900">
-                            {{ $persona['nombre'] }}
-                        </h3>
-                        <p class="mt-1 text-sm text-slate-500">{{ $persona['rol'] }}</p>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    {{-- ===================================================== --}}
-    {{-- 6. SOBRE QUÉ ESTÁ CONSTRUIDO                          --}}
-    {{-- ===================================================== --}}
-    <section class="bg-white py-20 sm:py-24">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-
-                <div class="lg:col-span-5">
-                    <h2 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-                        Sobre qué está construido
-                    </h2>
-                    <p class="mt-5 text-base leading-relaxed text-slate-600">
-                        EJJ. corre sobre tecnologías estándar y de código abierto. No dependes de un
-                        proveedor que desaparece ni de un formato que nadie más puede leer.
-                    </p>
-                    <a href="{{ route('contacto') }}"
-                        class="mt-7 inline-flex items-center gap-2 text-sm font-bold text-primary hover:gap-3 transition-all">
-                        ¿Tienes una consulta técnica? Escríbenos
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                        </svg>
-                    </a>
-                </div>
-
-                <div class="lg:col-span-7">
-                    @php
-                        $stack = [
-                            ['Laravel', 'El framework PHP sobre el que corre toda la aplicación.'],
-                            ['MySQL', 'Base de datos relacional para tu inventario y tus ventas.'],
-                            ['Tailwind CSS', 'La interfaz, pensada para verse bien en cualquier pantalla.'],
-                            ['Alpine.js', 'Las partes interactivas, como el punto de venta.'],
-                        ];
-                    @endphp
-
-                    <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                        @foreach ($stack as $tec)
-                            <div class="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-5">
-                                <p class="text-sm font-bold tracking-tight text-slate-900">{{ $tec[0] }}</p>
-                                <p class="mt-1.5 text-xs leading-relaxed text-slate-600">{{ $tec[1] }}</p>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- ===================================================== --}}
-    {{-- 7. LLAMADA FINAL                                      --}}
-    {{-- ===================================================== --}}
     <section class="border-t border-slate-200/80 bg-surface py-16 sm:py-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div

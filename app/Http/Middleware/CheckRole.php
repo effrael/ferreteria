@@ -15,7 +15,10 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (! $request->user() || ! in_array($request->user()->role, $roles)) {
+        $user = $request->user();
+
+        // Sin acceso al panel = cliente o cuenta desactivada (aunque tenga sesión abierta).
+        if (! $user || ! $user->tieneAccesoAlPanel() || ! in_array($user->role, $roles, true)) {
             abort(403, 'No tienes permisos para acceder a esta sección.');
         }
 

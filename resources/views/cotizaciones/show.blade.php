@@ -55,8 +55,6 @@
 
                 <dl class="ml-auto w-full max-w-xs space-y-1 text-sm">
                     <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>S/ {{ number_format($cotizacion->subtotal, 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Descuento</dt><dd>-S/ {{ number_format($cotizacion->descuento, 2) }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Envío</dt><dd>S/ {{ number_format($cotizacion->envio, 2) }}</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">IGV (18 %)</dt><dd>S/ {{ number_format($cotizacion->igv, 2) }}</dd></div>
                     <div class="flex justify-between border-t border-slate-200 pt-2 text-base font-bold">
                         <dt>Total</dt><dd class="text-[var(--color-primary)]">S/ {{ number_format($cotizacion->total, 2) }}</dd>
@@ -73,7 +71,7 @@
                         class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Continuar al pago →</a>
                 @else
                     <a href="{{ route('admin.cotizaciones.orden', $cotizacion) }}"
-                        class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Ver orden de venta</a>
+                        class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Ver cotización</a>
                 @endif
             </div>
         </div>

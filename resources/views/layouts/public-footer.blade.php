@@ -66,7 +66,7 @@
                         </li>
                     @else
                         <li>
-                            <a href="{{ auth()->user()->tieneAccesoAlPanel() ? route('admin.ventas.index') : route('profile.edit') }}" class="text-slate-600 hover:text-primary transition">
+                            <a href="{{ auth()->user()->tieneAccesoAlPanel() ? auth()->user()->rutaInicio() : route('profile.edit') }}" class="text-slate-600 hover:text-primary transition">
                                 {{ auth()->user()->tieneAccesoAlPanel() ? 'Ir al panel' : 'Mi cuenta' }}
                             </a>
                         </li>

@@ -19,13 +19,12 @@ class User extends Authenticatable
     use HasFactory, Notifiable, HasRoles;
 
     /**
-<<<<<<< HEAD
-=======
      * ¿Este usuario puede entrar al panel de administración?
      */
     public function tieneAccesoAlPanel(): bool
     {
-        return in_array($this->role, ['administrador', 'vendedor'], true)
+        // Los clientes nunca entran; los demás roles sí, si su cuenta está activa.
+        return in_array($this->role, ['administrador', 'vendedor', 'almacenero'], true)
             && ($this->estado ?? true);
     }
 
@@ -37,12 +36,12 @@ class User extends Authenticatable
     {
         return match ($this->role) {
             'administrador', 'vendedor' => route('admin.ventas.index', absolute: false),
+            'almacenero' => route('admin.inventario.index', absolute: false),
             default => route('home', absolute: false),
         };
     }
 
     /**
->>>>>>> 8220b6d71f8630837cfcce2e4aa2c4e706df419f
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
