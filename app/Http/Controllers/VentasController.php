@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
+use App\Models\MetodosPago;
 use App\Models\Producto;
 use App\Models\Ventas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -34,7 +36,12 @@ class VentasController extends Controller
 
         $categorias = Categoria::orderBy('nombre')->get();
 
-        return view('vender', compact('productos', 'categorias'));
+        // Solo los métodos de pago activos se ofrecen en el select de cobro.
+        $metodosPago = MetodosPago::where('estado', true)
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
+
+        return view('vender', compact('productos', 'categorias', 'metodosPago'));
     }
 
     public function store(Request $request): JsonResponse
@@ -43,8 +50,15 @@ class VentasController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
             'items.*.cantidad' => ['required', 'integer', 'min:1'],
+            'metodo_pago_id' => [
+                'required',
+                'integer',
+                Rule::exists('metodos_pagos', 'id')->where('estado', true),
+            ],
         ], [
             'items.required' => 'No hay productos en la venta.',
+            'metodo_pago_id.required' => 'Selecciona un método de pago.',
+            'metodo_pago_id.exists' => 'El método de pago seleccionado no está disponible.',
         ]);
 
         // Agrupamos por producto: si el carrito manda el mismo id dos veces,
@@ -55,7 +69,7 @@ class VentasController extends Controller
             $cantidades[$id] = ($cantidades[$id] ?? 0) + (int) $item['cantidad'];
         }
 
-        $venta = DB::transaction(function () use ($cantidades, $request) {
+        $venta = DB::transaction(function () use ($cantidades, $request, $datos) {
             // lockForUpdate bloquea estas filas hasta cerrar la transacción:
             // sin esto, dos cajas vendiendo a la vez pueden dejar el stock negativo.
             $productos = Producto::whereIn('id', array_keys($cantidades))
@@ -98,6 +112,7 @@ class VentasController extends Controller
                 'numero' => $this->siguienteNumero(),
                 'user_id' => $request->user()->id,
                 'cliente_id' => null,       // por ahora todas las ventas son público general
+                'metodo_pago_id' => $datos['metodo_pago_id'],
                 'subtotal' => $subtotal,
                 'igv' => '0.00',            // operaciones exoneradas
                 'total' => $subtotal,

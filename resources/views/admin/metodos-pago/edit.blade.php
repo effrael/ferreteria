@@ -9,7 +9,6 @@
             </a>
         </div>
     </x-slot>
-
     <div class="py-8">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-6 sm:p-8">

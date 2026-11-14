@@ -124,7 +124,24 @@
             </div>
         </dl>
 
-        <button type="button" @click="cobrar()" :disabled="carrito.length === 0 || procesando"
+        <!-- Método de pago: se llena con los métodos activos (admin > Métodos de pago) -->
+        <div class="mt-4">
+            <label for="metodo_pago_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Método de pago
+            </label>
+            <select id="metodo_pago_id" x-model="metodoPagoId"
+                class="block w-full rounded-lg border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-primary">
+                <option value="">Selecciona un método de pago</option>
+                <template x-for="metodo in metodosPago" :key="metodo.id">
+                    <option :value="metodo.id" x-text="metodo.nombre"></option>
+                </template>
+            </select>
+            <p x-show="metodosPago.length === 0" class="mt-1.5 text-xs text-red-500">
+                No hay métodos de pago activos. Registra uno en Administración.
+            </p>
+        </div>
+
+        <button type="button" @click="cobrar()" :disabled="carrito.length === 0 || !metodoPagoId || procesando"
             class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none transition cursor-pointer">
             <!-- Spinner mientras se registra, check cuando está en reposo -->
             <svg x-show="procesando" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
