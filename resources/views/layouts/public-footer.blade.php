@@ -3,8 +3,8 @@
 
 @php
     $correo = 'hola@ejj.pe';
-    $telefono = '+51 987 654 321';
-    $whatsapp = '51987654321'; // sin + ni espacios, para el enlace de wa.me
+    $telefono = '+51 915068001';
+    $whatsapp = '51915068001'; // sin + ni espacios, para el enlace de wa.me
 @endphp
 
 <footer class="border-t border-slate-200/80 bg-surface">
@@ -41,7 +41,7 @@
 
             {{-- Producto --}}
             <div>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Producto</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">ENLACES RÁPIDOS</h3>
                 <ul class="mt-4 space-y-2.5 text-sm">
                     <li>
                         <a href="{{ route('precios') }}" class="text-slate-600 hover:text-primary transition">
@@ -49,48 +49,13 @@
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('faqs') }}" class="text-slate-600 hover:text-primary transition">
-                            Preguntas frecuentes
-                        </a>
-                    </li>
-                    @guest
-                        <li>
-                            <a href="{{ route('register') }}" class="text-slate-600 hover:text-primary transition">
-                                Crear cuenta
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('login') }}" class="text-slate-600 hover:text-primary transition">
-                                Iniciar sesión
-                            </a>
-                        </li>
-                    @else
-                        <li>
-                            <a href="{{ auth()->user()->tieneAccesoAlPanel() ? auth()->user()->rutaInicio() : route('profile.edit') }}" class="text-slate-600 hover:text-primary transition">
-                                {{ auth()->user()->tieneAccesoAlPanel() ? 'Ir al panel' : 'Mi cuenta' }}
-                            </a>
-                        </li>
-                    @endguest
-                </ul>
-            </div>
-
-            {{-- Empresa --}}
-            <div>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Empresa</h3>
-                <ul class="mt-4 space-y-2.5 text-sm">
-                    <li>
                         <a href="{{ route('nosotros') }}" class="text-slate-600 hover:text-primary transition">
                             Nosotros
                         </a>
                     </li>
-                    <li>
-                        <a href="{{ route('contacto') }}" class="text-slate-600 hover:text-primary transition">
-                            Contacto
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('contacto') }}" class="text-slate-600 hover:text-primary transition">
-                            Solicitar una demo
+                     <li>
+                        <a href="{{ route('precios') }}" class="text-slate-600 hover:text-primary transition">
+                            Precios
                         </a>
                     </li>
                 </ul>

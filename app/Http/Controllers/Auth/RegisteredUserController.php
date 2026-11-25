@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -34,21 +35,27 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [], [
+            'name' => 'nombre',
+            'email' => 'correo electrónico',
+            'password' => 'contraseña',
         ]);
 
+        // Quien se registra desde /register entra como administrador.
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => 'administrador',
+            'estado' => true,
         ]);
 
-        event(new Registered($user));
-
-        // Quien se registra desde la web es cliente: no entra al sistema.
-        if (! $user->fresh()->tieneAccesoAlPanel()) {
-            return redirect()->route('login')
-                ->with('status', 'Registro completado. Los clientes no tienen acceso al sistema.');
+        // Mantiene sincronizado el rol de Spatie, igual que UserController.
+        if (Role::where('name', 'administrador')->where('guard_name', 'web')->exists()) {
+            $user->syncRoles(['administrador']);
         }
+
+        event(new Registered($user));
 
         Auth::login($user);
 

@@ -20,9 +20,10 @@
                     </span>
 
                     <h1 class="mt-6 text-4xl font-extrabold leading-[1.12] tracking-tight text-slate-950 sm:text-5xl">
-                        Todo en orden.<br>
-                        Tu negocio,<br>
-                        <span class="text-primary">un paso adelante.</span>
+                        Sistema de gestión de<br>
+            
+                        <span class="text-primary">ventas e inventario</span><br>
+                        para ferretería
                     </h1>
 
                     <p class="mt-6 max-w-md text-base leading-relaxed text-slate-600 sm:text-[17px]">
@@ -33,7 +34,7 @@
                     <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
                         <a href="{{ route('register') }}"
                             class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 transition">
-                            Empieza gratis
+                            Demostración
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2"
                                 stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -46,76 +47,17 @@
                         </a>
                     </div>
 
-                    {{-- Línea de confianza --}}
-                    <dl class="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-medium text-slate-500">
-                        @foreach (['Sin instalar nada', 'Funciona en tu navegador', 'Tus datos en la nube'] as $punto)
-                            <div class="flex items-center gap-1.5">
-                                <svg class="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="2.4"
-                                    stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                                </svg>
-                                <dt>{{ $punto }}</dt>
-                            </div>
-                        @endforeach
-                    </dl>
+                 
                 </div>
 
-                {{-- Columna de vista previa del panel (ilustración, no datos reales) --}}
+                {{-- Captura real del punto de venta (public/img/principal.png) --}}
                 <div class="relative">
                     <div
-                        class="rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_20px_50px_rgba(8,32,215,0.08)] sm:p-7">
-
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-5">
-                            <div class="flex items-center gap-2.5">
-                                <span class="h-2.5 w-2.5 rounded-full bg-primary"></span>
-                                <span class="text-sm font-bold text-slate-800">Resumen de hoy</span>
-                            </div>
-                            <span
-                                class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">
-                                Vista previa
-                            </span>
-                        </div>
-
-                        {{-- Tarjetas de indicadores --}}
-                        <div class="mt-5 grid grid-cols-3 gap-3">
-                            @foreach ([['Vendido', 'S/ 1,240'], ['Productos', '148'], ['Stock bajo', '6']] as $kpi)
-                                <div class="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3.5">
-                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                                        {{ $kpi[0] }}
-                                    </p>
-                                    <p class="mt-1 text-lg font-extrabold tracking-tight text-slate-900">
-                                        {{ $kpi[1] }}
-                                    </p>
-                                </div>
-                            @endforeach
-                        </div>
-
-                        {{-- Filas de productos --}}
-                        <div class="mt-5 space-y-2.5">
-                            @foreach ([['Cemento Sol 42.5 kg', 'BLS', 'S/ 32.90'], ['Tubo PVC 1/2" x 5 m', 'UND', 'S/ 14.50'], ['Alambre N.º 16', 'KG', 'S/ 8.20']] as $fila)
-                                <div
-                                    class="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-3">
-                                    <span
-                                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-400">
-                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
-                                        </svg>
-                                    </span>
-                                    <div class="min-w-0 flex-1">
-                                        <p class="truncate text-xs font-semibold uppercase tracking-wide text-slate-800">
-                                            {{ $fila[0] }}
-                                        </p>
-                                        <p class="mt-0.5 text-[11px] text-slate-500">{{ $fila[1] }}</p>
-                                    </div>
-                                    <span
-                                        class="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                                        {{ $fila[2] }}
-                                    </span>
-                                </div>
-                            @endforeach
-                        </div>
+                        class="overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-[0_20px_50px_rgba(8,32,215,0.08)]">
+                        <img src="{{ asset('img/principal.png') }}"
+                            alt="Pantalla de venta de EJJ.: productos, carrito, IGV, cliente y método de pago"
+                            width="1880" height="976" loading="eager"
+                            class="block h-auto w-full rounded-2xl border border-slate-100">
                     </div>
                 </div>
             </div>
@@ -123,9 +65,7 @@
     </section>
 
     {{-- ===================================================== --}}
-    {{-- 2. EL PROBLEMA                                        --}}
-    {{-- ===================================================== --}}
-    <section class="bg-white py-20 sm:py-24">
+    {{-- 2. EL PROBLEMA              <section class="bg-white py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
             <div class="mx-auto max-w-2xl text-center">
@@ -184,6 +124,8 @@
             </div>
         </div>
     </section>
+                              --}}
+    {{-- ===================================================== --}}
 
     {{-- ===================================================== --}}
     {{-- 3. FUNCIONALIDADES (pestañas interactivas con Alpine)  --}}
@@ -215,19 +157,6 @@
                     'Activa o desactiva productos sin borrarlos',
                 ],
                 'icono' => 'M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9',
-            ],
-            [
-                'id' => 'catalogos',
-                'nombre' => 'Catálogos',
-                'titulo' => 'Ordena tu ferretería a tu manera',
-                'texto' => 'Categorías, marcas y unidades de medida configurables. Tú decides cómo se agrupa tu mercadería, porque nadie conoce tu negocio mejor que tú.',
-                'puntos' => [
-                    'Categorías propias (gasfitería, pinturas, eléctricos...)',
-                    'Marcas con las que trabajas',
-                    'Unidades reales: bolsa, metro, kilo, unidad',
-                    'Se crean desde la misma pantalla de producto',
-                ],
-                'icono' => 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5',
             ],
             [
                 'id' => 'roles',
@@ -333,7 +262,7 @@
 
             <div class="mx-auto max-w-2xl text-center">
                 <h2 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-                    Empezar toma una tarde
+                    ¿Cómo empezar?
                 </h2>
                 <p class="mt-4 text-base leading-relaxed text-slate-600">
                     No necesitas técnico ni instalar programas. Tres pasos y estás vendiendo.
@@ -375,9 +304,7 @@
     </section>
 
     {{-- ===================================================== --}}
-    {{-- 5. EN CAMINO (roadmap honesto)                        --}}
-    {{-- ===================================================== --}}
-    <section class="border-y border-slate-200/80 bg-surface py-16">
+    {{-- 5. EN CAMINO (roadmap honesto)          <section class="border-y border-slate-200/80 bg-surface py-16">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col items-start justify-between gap-7 lg:flex-row lg:items-center">
 
@@ -406,6 +333,8 @@
             </div>
         </div>
     </section>
+                  --}}
+    {{-- ===================================================== --}}
 
     {{-- ===================================================== --}}
     {{-- 6. LLAMADA FINAL                                      --}}
@@ -433,14 +362,14 @@
                     <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
                         <a href="{{ route('register') }}"
                             class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-6 py-3.5 text-sm font-bold text-primary shadow-lg hover:bg-slate-50 transition sm:w-auto">
-                            Empieza gratis
+                            Prueba nuestra demo
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.2"
                                 stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                     d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                             </svg>
                         </a>
-                        <a href="{{ route('contacto') }}"
+                        <a href="https://wa.link/dn3wrz"
                             class="inline-flex w-full items-center justify-center rounded-lg border border-white/30 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/10 transition sm:w-auto">
                             Hablar con nosotros
                         </a>

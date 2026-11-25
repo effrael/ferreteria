@@ -71,7 +71,7 @@
                         class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Continuar al pago →</a>
                 @else
                     <a href="{{ route('admin.cotizaciones.orden', $cotizacion) }}"
-                        class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Ver cotización</a>
+                        class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Ver orden de venta</a>
                 @endif
             </div>
         </div>

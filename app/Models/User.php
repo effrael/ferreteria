@@ -35,7 +35,7 @@ class User extends Authenticatable
     public function rutaInicio(): string
     {
         return match ($this->role) {
-            'administrador', 'vendedor' => route('admin.ventas.index', absolute: false),
+            'administrador', 'vendedor' => route('admin.vender.index', absolute: false),
             'almacenero' => route('admin.inventario.index', absolute: false),
             default => route('home', absolute: false),
         };

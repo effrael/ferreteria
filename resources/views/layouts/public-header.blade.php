@@ -15,20 +15,9 @@
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex h-16 items-center justify-between gap-4">
 
-            {{-- Logo: mismo cubo y wordmark que el panel de login --}}
-            <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5">
-                <span
-                    class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-primary/30">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                        <polyline points="3.29 7 12 12 20.71 7" />
-                        <line x1="12" y1="22" x2="12" y2="12" />
-                    </svg>
-                </span>
-                <span class="text-xl font-extrabold tracking-tight text-primary">
-                    EJJ<span class="text-primary/40">.</span>
-                </span>
+            {{-- Logo: public/img/logo.svg --}}
+            <a href="{{ route('home') }}" class="flex shrink-0 items-center">
+                <img src="{{ asset('img/logo.svg') }}" alt="EJJ." class="h-9 w-auto" width="88" height="36">
             </a>
 
             {{-- Menú de escritorio --}}

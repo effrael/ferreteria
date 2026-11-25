@@ -5,6 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        {{-- Favicon (logo EJJ.) --}}
+        <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+        <link rel="alternate icon" href="{{ asset('favicon.ico') }}" sizes="any">
+        <link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
         <title>{{ config('app.name', 'EJJ.') }}</title>
 
         <!-- Fonts -->

@@ -171,7 +171,14 @@
                                 @endforeach
                             </ul>
 
-                            <a href="{{ route('register') }}"
+                            {{-- WhatsApp (Perú +51) con el plan y el precio según mensual/anual --}}
+                            @php
+                                $msgMensual = "Hola, quiero contratar el plan {$plan['nombre']} a S/ {$plan['mensual']} al mes (facturación mensual).";
+                                $msgAnual = "Hola, quiero contratar el plan {$plan['nombre']} a S/ {$plan['anualMes']} al mes (facturación anual: S/ {$plan['anualTotal']} al año).";
+                            @endphp
+                            <a href="https://wa.me/51915068001?text={{ rawurlencode($msgMensual) }}"
+                                :href="'https://wa.me/51915068001?text=' + encodeURIComponent(anual ? {{ Js::from($msgAnual) }} : {{ Js::from($msgMensual) }})"
+                                target="_blank" rel="noopener"
                                 class="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3.5 text-sm font-bold transition
                                     {{ $plan['destacado']
                                         ? 'bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90'
