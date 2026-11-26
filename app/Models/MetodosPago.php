@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Table('metodos_pagos')]
 #[Fillable([
     'nombre',
+    'tipo',
+    'numero_cuenta',
+    'imagen_qr',
     'estado',
 ])]
 class MetodosPago extends Model

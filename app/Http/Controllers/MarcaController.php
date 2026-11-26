@@ -3,22 +3,64 @@
 namespace App\Http\Controllers;
 
 use App\Models\Marca;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class MarcaController extends Controller
 {
-    public function store(Request $request)
+    public function index(Request $request): View
     {
-        $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100', 'unique:marcas,nombre'],
+        $marcas = Marca::query()
+            ->when($request->filled('buscar'), fn ($query) =>
+                $query->where('nombre', 'like', '%' . $request->buscar . '%'))
+            ->orderBy('nombre')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('catalogos.index', [
+            'items' => $marcas,
+            'titulo' => 'Marcas',
+            'singular' => 'marca',
+            'rutaBase' => 'admin.marcas',
+            'placeholder' => 'Buscar marca por nombre...',
         ]);
+    }
 
-        $marca = Marca::create($datos);
+    public function store(Request $request): RedirectResponse
+    {
+        Marca::create($this->validar($request));
 
-        if ($request->wantsJson()) {
-            return response()->json($marca, 201);
-        }
+        return redirect()->route('admin.marcas.index')
+            ->with('success', 'Marca creada correctamente.');
+    }
 
-        return redirect()->back()->with('success', 'Marca creada correctamente.');
+    public function update(Request $request, Marca $marca): RedirectResponse
+    {
+        $marca->update($this->validar($request, $marca));
+
+        return redirect()->route('admin.marcas.index')
+            ->with('success', 'Marca actualizada correctamente.');
+    }
+
+    public function destroy(Marca $marca): RedirectResponse
+    {
+        $marca->delete();
+
+        return redirect()->route('admin.marcas.index')
+            ->with('success', "La marca «{$marca->nombre}» fue eliminada.");
+    }
+
+    private function validar(Request $request, ?Marca $marca = null): array
+    {
+        return $request->validate([
+            'nombre' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('marcas', 'nombre')->ignore($marca),
+            ],
+        ]);
     }
 }

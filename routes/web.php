@@ -1,15 +1,16 @@
 <?php
 
 use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\ClienteRapidoController;
 use App\Http\Controllers\CotizacionController;
 use App\Http\Controllers\MarcaController;
+use App\Http\Controllers\MetodosPagoController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UnidadMedidaController;
-use App\Http\Controllers\VentasController;
-use App\Http\Controllers\MetodosPagoController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VentasController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -40,6 +41,8 @@ Route::middleware(['auth', 'role:administrador,almacenero'])
         Route::resource('inventario', ProductoController::class);
         Route::resource('categorias', CategoriaController::class);
         Route::resource('marcas', MarcaController::class);
+        Route::post('unidades/catalogo-estandar', [UnidadMedidaController::class, 'cargarCatalogoEstandar'])
+            ->name('unidades.catalogo-estandar');
         Route::resource('unidades', UnidadMedidaController::class);
     });
 
@@ -55,6 +58,8 @@ Route::middleware(['auth', 'role:administrador,vendedor'])
         // Rutas explícitas en vez de resource, para no exponer métodos que no existen.
         Route::get('ventas', [VentasController::class, 'index'])->name('ventas.index');
         Route::post('ventas', [VentasController::class, 'store'])->name('ventas.store');
+        Route::get('ventas/{venta}', [VentasController::class, 'show'])->name('ventas.show');
+        Route::post('ventas/clientes', [ClienteRapidoController::class, 'store'])->name('ventas.clientes.store');
 
         Route::resource('metodos-pago', MetodosPagoController::class)->parameters(['metodos-pago' => 'metodosPago']);
         Route::resource('usuarios', UserController::class)->parameters(['usuarios' => 'user']);

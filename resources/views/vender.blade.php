@@ -23,8 +23,161 @@
             carrito: [],
             metodosPago: {{ Js::from($metodosPago) }},
             metodoPagoId: '',
+            numeroOperacion: '',
+            montoRecibido: '',
+            cuentaCopiada: false,
             clientes: {{ Js::from($clientes) }},
             clienteId: '',
+            tipoComprobante: 'nota_venta',
+            busquedaCliente: '',
+            clienteDocumento: '',
+            clienteNombre: '',
+            clienteDireccion: '',
+            datosClienteAbiertos: false,
+            mensajeCliente: '',
+            clienteGuardando: false,
+            titularPago: '',
+            comprobante: null,
+            comprobanteAbierto: false,
+
+            get metodoPagoSeleccionado() {
+                return this.metodosPago.find(metodo => String(metodo.id) === String(this.metodoPagoId)) ?? null;
+            },
+
+            get clientesFiltrados() {
+                const busqueda = this.busquedaCliente.trim().toLowerCase();
+                if (!busqueda) return [];
+
+                return this.clientes
+                    .filter(cliente =>
+                        (cliente.name && cliente.name.toLowerCase().includes(busqueda)) ||
+                        (cliente.documento && cliente.documento.includes(busqueda))
+                    )
+                    .slice(0, 6);
+            },
+
+            get tipoPagoSeleccionado() {
+                return this.metodoPagoSeleccionado?.tipo ?? '';
+            },
+
+            get datosClienteValidos() {
+                if (this.tipoComprobante === 'nota_venta') return true;
+                if (this.tipoComprobante === 'boleta') {
+                    return /^\d{8}$/.test(this.clienteDocumento) && this.clienteNombre.trim() !== '';
+                }
+                return /^\d{11}$/.test(this.clienteDocumento) &&
+                    this.clienteNombre.trim() !== '' &&
+                    this.clienteDireccion.trim() !== '';
+            },
+
+            get vuelto() {
+                const recibido = Number(this.montoRecibido) || 0;
+                return Math.max(Math.round((recibido - this.totalVenta + Number.EPSILON) * 100) / 100, 0);
+            },
+
+            get datosPagoValidos() {
+                if (!this.tipoPagoSeleccionado) return false;
+                if (this.tipoPagoSeleccionado === 'efectivo') {
+                    return (Number(this.montoRecibido) || 0) >= this.totalVenta;
+                }
+                return this.numeroOperacion.trim() !== '';
+            },
+
+            alCambiarMetodoPago() {
+                this.numeroOperacion = '';
+                this.montoRecibido = '';
+                this.titularPago = '';
+                this.cuentaCopiada = false;
+            },
+
+            seleccionarCliente(cliente) {
+                this.clienteId = cliente.id;
+                this.clienteDocumento = cliente.documento ?? '';
+                this.clienteNombre = cliente.name;
+                this.clienteDireccion = cliente.direccion ?? '';
+                this.busquedaCliente = '';
+                this.datosClienteAbiertos = true;
+                this.mensajeCliente = '';
+            },
+
+            prepararClienteNuevo() {
+                this.clienteId = '';
+                this.clienteNombre = this.busquedaCliente.trim();
+                this.datosClienteAbiertos = true;
+                this.mensajeCliente = '';
+            },
+
+            async guardarCliente() {
+                if (!this.clienteNombre.trim() || this.clienteGuardando) return;
+
+                this.clienteGuardando = true;
+                this.mensajeCliente = '';
+
+                try {
+                    const respuesta = await fetch('{{ route('admin.ventas.clientes.store') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=&quot;csrf-token&quot;]').content,
+                        },
+                        body: JSON.stringify({
+                            name: this.clienteNombre.trim(),
+                            documento: this.clienteDocumento.trim() || null,
+                            direccion: this.clienteDireccion.trim() || null,
+                        }),
+                    });
+                    const datos = await respuesta.json();
+
+                    if (!respuesta.ok) {
+                        this.mensajeCliente = Object.values(datos.errors ?? {}).flat()[0] ??
+                            datos.message ?? 'No se pudo registrar al cliente.';
+                        return;
+                    }
+
+                    this.clientes.push(datos.cliente);
+                    this.seleccionarCliente(datos.cliente);
+                    this.mensajeCliente = 'Cliente registrado y seleccionado.';
+                } catch {
+                    this.mensajeCliente = 'No se pudo conectar para registrar al cliente.';
+                } finally {
+                    this.clienteGuardando = false;
+                }
+            },
+
+            nuevaVenta() {
+                this.search = '';
+                this.categoriaActiva = 'todos';
+                this.carrito = [];
+                this.metodoPagoId = '';
+                this.numeroOperacion = '';
+                this.montoRecibido = '';
+                this.cuentaCopiada = false;
+                this.titularPago = '';
+                this.clienteId = '';
+                this.tipoComprobante = 'nota_venta';
+                this.busquedaCliente = '';
+                this.clienteDocumento = '';
+                this.clienteNombre = '';
+                this.clienteDireccion = '';
+                this.datosClienteAbiertos = false;
+                this.mensajeCliente = '';
+                this.comprobante = null;
+                this.comprobanteAbierto = false;
+            },
+
+            async copiarNumeroCuenta() {
+                const numeroCuenta = this.metodoPagoSeleccionado?.numero_cuenta;
+                if (!numeroCuenta) return;
+
+                try {
+                    await navigator.clipboard.writeText(numeroCuenta);
+                    this.cuentaCopiada = true;
+                    setTimeout(() => this.cuentaCopiada = false, 1800);
+                } catch {
+                    alert('No se pudo copiar el número de cuenta.');
+                }
+            },
 
             get productosFiltrados() {
                 return this.productos.filter(p => {
@@ -89,7 +242,7 @@
             },
 
             get totalVenta() {
-                return this.subtotal + this.igv;
+                return Math.round((this.subtotal + this.igv + Number.EPSILON) * 100) / 100;
             },
 
             procesando: false,
@@ -99,6 +252,20 @@
 
                 if (!this.metodoPagoId) {
                     alert('Selecciona un método de pago.');
+                    return;
+                }
+
+                if (!this.datosPagoValidos) {
+                    alert(this.tipoPagoSeleccionado === 'efectivo'
+                        ? 'El monto recibido debe ser igual o mayor al total.'
+                        : 'Completa los datos del pago para continuar.');
+                    return;
+                }
+
+                if (!this.datosClienteValidos) {
+                    alert(this.tipoComprobante === 'factura'
+                        ? 'Ingresa un RUC de 11 dígitos, razón social y dirección.'
+                        : 'Ingresa un DNI de 8 dígitos y el nombre del cliente.');
                     return;
                 }
 
@@ -115,6 +282,15 @@
                         body: JSON.stringify({
                             metodo_pago_id: this.metodoPagoId,
                             cliente_id: this.clienteId || null,
+                            tipo_comprobante: this.tipoComprobante,
+                            cliente_documento: this.clienteDocumento.trim() || null,
+                            cliente_nombre: this.clienteNombre.trim() || null,
+                            cliente_direccion: this.clienteDireccion.trim() || null,
+                            numero_operacion: this.numeroOperacion.trim() || null,
+                            titular_pago: this.titularPago.trim() || null,
+                            monto_recibido: this.tipoPagoSeleccionado === 'efectivo'
+                                ? Number(this.montoRecibido)
+                                : null,
                             items: this.carrito.map(item => ({
                                 producto_id: item.id,
                                 cantidad: item.cantidad
@@ -125,8 +301,8 @@
                     const datos = await respuesta.json();
 
                     if (!respuesta.ok) {
-                        // 422: el servidor rechazó la venta (sin stock, producto inactivo...)
-                        alert(datos.message ?? 'No se pudo registrar la venta.');
+                        const primerError = Object.values(datos.errors ?? {}).flat()[0];
+                        alert(primerError ?? datos.message ?? 'No se pudo registrar la venta.');
                         return;
                     }
 
@@ -136,8 +312,8 @@
                         if (prod) prod.stock -= item.cantidad;
                     });
 
-                    this.carrito = [];
-                    alert(datos.mensaje);
+                    this.comprobante = datos.venta;
+                    this.comprobanteAbierto = true;
                 } catch (error) {
                     alert('Error de conexión. La venta no se registró.');
                 } finally {
@@ -264,6 +440,45 @@
             </div>
 
             <x-cart/>
+        </div>
+
+        <div x-show="comprobanteAbierto" x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 sm:p-6"
+            role="dialog" aria-modal="true" aria-labelledby="comprobante-titulo">
+            <div class="my-auto w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+                <div class="mb-4 flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Venta registrada</p>
+                        <h2 id="comprobante-titulo" class="mt-1 text-lg font-bold text-slate-900">
+                            Comprobante listo
+                        </h2>
+                    </div>
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" />
+                        </svg>
+                    </span>
+                </div>
+
+                <div x-data="{ get ticket() { return comprobante ?? { id: '', detalles: [] }; } }" class="ticket-preview max-h-[65vh] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <x-ticket />
+                </div>
+
+                <div class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button type="button" @click="window.print()"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M6.75 8.25V3.75h10.5v4.5m-10.5 9h-1.5A2.25 2.25 0 013 15v-4.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 10.5V15a2.25 2.25 0 01-2.25 2.25h-1.5m-10.5-4.5h10.5v7.5H6.75v-7.5z" />
+                        </svg>
+                        Imprimir comprobante
+                    </button>
+                    <button type="button" @click="nuevaVenta()"
+                        class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        Nueva venta
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </x-app-layout>

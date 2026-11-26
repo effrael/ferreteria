@@ -58,6 +58,27 @@
                     'roles' => ['administrador', 'almacenero'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />',
                 ],
+                [
+                    'label' => 'Categorías',
+                    'route' => 'admin.categorias.index',
+                    'active' => request()->routeIs('admin.categorias.*'),
+                    'roles' => ['administrador', 'almacenero'],
+                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />',
+                ],
+                [
+                    'label' => 'Marcas',
+                    'route' => 'admin.marcas.index',
+                    'active' => request()->routeIs('admin.marcas.*'),
+                    'roles' => ['administrador', 'almacenero'],
+                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 003.182 0l4.318-4.318a2.25 2.25 0 000-3.182l-9.581-9.581A2.25 2.25 0 009.568 3zM7.5 7.875a.375.375 0 100-.75.375.375 0 000 .75z" />',
+                ],
+                [
+                    'label' => 'Unidades de medida',
+                    'route' => 'admin.unidades.index',
+                    'active' => request()->routeIs('admin.unidades.*'),
+                    'roles' => ['administrador', 'almacenero'],
+                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15M7.5 19.5h9m-12-3h15M6 16.5l3-3m3 3l3-3m3 3l3-3" />',
+                ],
         
                 [
                     'label' => 'Clientes',

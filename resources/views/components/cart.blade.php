@@ -1,5 +1,5 @@
 
-<div {{ $attributes->merge(['class' => 'lg:col-span-5 xl:col-span-4 flex flex-col h-full']) }}>
+<div {{ $attributes->merge(['class' => 'lg:col-span-5 xl:col-span-4 flex flex-col h-full min-h-0']) }}>
 
     <!-- Encabezado del carrito -->
     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
@@ -24,7 +24,7 @@
     </div>
 
     <!-- Listado de productos del carrito -->
-    <div class="flex-1 overflow-y-auto px-4 py-3">
+    <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
 
         <!-- Estado vacío -->
         <div x-show="carrito.length === 0" class="flex h-full flex-col items-center justify-center px-6 text-center">
@@ -101,7 +101,7 @@
     </div>
 
     <!-- Totales y acción de cobro -->
-    <div class="border-t border-slate-100 bg-slate-50/60 px-5 py-4">
+    <div class="max-h-[58vh] shrink-0 overflow-y-auto border-t border-slate-100 bg-slate-50/60 px-5 py-4">
 
         <dl class="space-y-1.5 text-sm">
             <div class="flex items-center justify-between text-slate-600">
@@ -118,19 +118,93 @@
             </div>
         </dl>
 
-        <!-- Cliente: usuarios con rol 'cliente' activos (admin > Clientes). Vacío = público general -->
-        <div class="mt-4">
-            <label for="cliente_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Cliente
-            </label>
-            <select id="cliente_id" x-model="clienteId"
-                class="block w-full rounded-lg border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-primary">
-                <option value="">Público general</option>
-                <template x-for="cliente in clientes" :key="cliente.id">
-                    <option :value="cliente.id" x-text="cliente.name"></option>
-                </template>
-            </select>
-        </div>
+        <section class="mt-4 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <div>
+                <label for="tipo_comprobante" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    Tipo de comprobante
+                </label>
+                <select id="tipo_comprobante" x-model="tipoComprobante"
+                    class="block w-full rounded-lg border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-primary">
+                    <option value="nota_venta">Nota de Venta</option>
+                    <option value="boleta">Boleta</option>
+                    <option value="factura">Factura</option>
+                </select>
+                <p class="mt-1 text-[11px] text-slate-400" x-show="tipoComprobante === 'nota_venta'">
+                    Público General por defecto.
+                </p>
+            </div>
+
+            <div>
+                <label for="buscar_cliente" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Buscar cliente
+                </label>
+                <input id="buscar_cliente" type="search" x-model="busquedaCliente"
+                    placeholder="Nombre o DNI / RUC"
+                    class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 placeholder-slate-400 focus:border-primary focus:ring-primary">
+                <div x-show="clientesFiltrados.length > 0" x-cloak
+                    class="mt-1 max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+                    <template x-for="cliente in clientesFiltrados" :key="cliente.id">
+                        <button type="button" @click="seleccionarCliente(cliente)"
+                            class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50">
+                            <span class="font-medium text-slate-700" x-text="cliente.name"></span>
+                            <span class="text-slate-400" x-text="cliente.documento || 'Sin documento'"></span>
+                        </button>
+                    </template>
+                </div>
+                <button type="button" x-show="busquedaCliente.trim() !== '' && clientesFiltrados.length === 0"
+                    @click="prepararClienteNuevo()"
+                    class="mt-2 text-xs font-semibold text-primary hover:underline">
+                    Registrar «<span x-text="busquedaCliente"></span>»
+                </button>
+                <p x-show="clienteId" class="mt-1 text-[11px] text-emerald-700">
+                    Cliente seleccionado
+                </p>
+            </div>
+
+            <button type="button" @click="datosClienteAbiertos = !datosClienteAbiertos"
+                x-show="tipoComprobante === 'nota_venta' && !datosClienteAbiertos"
+                class="text-xs font-semibold text-primary hover:underline">
+                Agregar datos del cliente
+            </button>
+
+            <div x-show="tipoComprobante !== 'nota_venta' || datosClienteAbiertos" x-cloak class="space-y-3">
+                <div>
+                    <label for="cliente_documento" class="mb-1.5 block text-xs font-semibold text-slate-700"
+                        x-text="tipoComprobante === 'factura' ? 'RUC (11 dígitos)' : tipoComprobante === 'boleta' ? 'DNI (8 dígitos)' : 'DNI / RUC'">
+                    </label>
+                    <input id="cliente_documento" type="text" inputmode="numeric" maxlength="11"
+                        x-model="clienteDocumento" @input="clienteId = ''"
+                        :required="tipoComprobante !== 'nota_venta'"
+                        class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+                </div>
+
+                <div>
+                    <label for="cliente_nombre" class="mb-1.5 block text-xs font-semibold text-slate-700"
+                        x-text="tipoComprobante === 'factura' ? 'Razón social' : 'Nombre del cliente'">
+                    </label>
+                    <input id="cliente_nombre" type="text" maxlength="150" x-model="clienteNombre"
+                        @input="clienteId = ''" :required="tipoComprobante !== 'nota_venta'"
+                        class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+                </div>
+
+                <div x-show="tipoComprobante === 'factura' || clienteDireccion !== ''" x-cloak>
+                    <label for="cliente_direccion" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Dirección
+                    </label>
+                    <input id="cliente_direccion" type="text" maxlength="255" x-model="clienteDireccion"
+                        @input="clienteId = ''" :required="tipoComprobante === 'factura'"
+                        class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+                </div>
+
+                <button type="button" @click="guardarCliente()"
+                    :disabled="!clienteNombre.trim() || clienteGuardando"
+                    class="inline-flex w-full items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+                    <span x-text="clienteGuardando ? 'Registrando cliente...' : 'Guardar cliente para próximas ventas'"></span>
+                </button>
+                <p x-show="mensajeCliente" x-text="mensajeCliente" role="status"
+                    class="text-xs text-slate-600"></p>
+            </div>
+        </section>
 
         <!-- Método de pago: se llena con los métodos activos (admin > Métodos de pago) -->
         <div class="mt-4">
@@ -138,6 +212,7 @@
                 Método de pago
             </label>
             <select id="metodo_pago_id" x-model="metodoPagoId"
+                @change="alCambiarMetodoPago()"
                 class="block w-full rounded-lg border-slate-200 bg-white text-sm text-slate-700 focus:border-primary focus:ring-primary">
                 <option value="">Selecciona un método de pago</option>
                 <template x-for="metodo in metodosPago" :key="metodo.id">
@@ -149,7 +224,98 @@
             </p>
         </div>
 
-        <button type="button" @click="cobrar()" :disabled="carrito.length === 0 || !metodoPagoId || procesando"
+        <div x-show="tipoPagoSeleccionado === 'efectivo'" x-cloak
+            class="mt-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <label for="monto_recibido" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                Monto recibido (S/)
+            </label>
+            <input id="monto_recibido" type="number" min="0" step="0.01" x-model.number="montoRecibido"
+                class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+            <div class="mt-2 flex flex-wrap gap-1.5">
+                <template x-for="monto in [10, 20, 50, 100]" :key="monto">
+                    <button type="button" @click="montoRecibido = monto"
+                        class="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-primary/30 hover:bg-primary/5 hover:text-primary">
+                        S/ <span x-text="monto"></span>
+                    </button>
+                </template>
+                <button type="button" @click="montoRecibido = Number(totalVenta.toFixed(2))"
+                    class="rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                    Exacto
+                </button>
+            </div>
+            <p class="mt-2 flex items-center justify-between text-xs text-slate-500">
+                <span>Vuelto</span>
+                <span class="font-semibold text-slate-800" x-text="'S/ ' + vuelto.toFixed(2)"></span>
+            </p>
+        </div>
+
+        <div x-show="tipoPagoSeleccionado === 'billetera'" x-cloak
+            class="mt-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <div class="flex items-center gap-3">
+                <template x-if="metodoPagoSeleccionado?.imagen_qr">
+                    <img :src="metodoPagoSeleccionado.imagen_qr"
+                        :alt="'QR de ' + metodoPagoSeleccionado.nombre"
+                        class="h-20 w-20 rounded-lg border border-slate-100 object-contain p-1">
+                </template>
+                <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Billetera digital</p>
+                    <p class="mt-1 break-all text-sm font-semibold text-slate-800"
+                        x-text="metodoPagoSeleccionado?.numero_cuenta || 'Número no configurado'"></p>
+                </div>
+            </div>
+            <p x-show="!metodoPagoSeleccionado?.imagen_qr" class="mt-2 text-xs text-slate-400">
+                No hay un QR configurado para este método.
+            </p>
+            <label for="numero_operacion_billetera" class="mb-1.5 mt-3 block text-xs font-semibold text-slate-700">
+                N° de operación
+            </label>
+            <input id="numero_operacion_billetera" type="text" x-model="numeroOperacion" maxlength="100"
+                placeholder="Ingresa el número de operación"
+                class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+            <label for="titular_pago" class="mb-1.5 mt-3 block text-xs font-semibold text-slate-700">
+                Titular que realizó el pago <span class="font-normal text-slate-400">(opcional)</span>
+            </label>
+            <input id="titular_pago" type="text" x-model="titularPago" maxlength="100"
+                placeholder="Nombre de quien envió el Yape / Plin"
+                class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+        </div>
+
+        <div x-show="tipoPagoSeleccionado === 'transferencia'" x-cloak
+            class="mt-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Cuenta / CCI</p>
+            <div class="mt-1 flex items-center gap-2">
+                <p class="min-w-0 flex-1 break-all text-sm font-semibold text-slate-800"
+                    x-text="metodoPagoSeleccionado?.numero_cuenta || 'Cuenta no configurada'"></p>
+                <button type="button" @click="copiarNumeroCuenta()"
+                    :disabled="!metodoPagoSeleccionado?.numero_cuenta"
+                    class="shrink-0 rounded-md border border-slate-200 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                    <span x-text="cuentaCopiada ? 'Copiado' : 'Copiar'"></span>
+                </button>
+            </div>
+            <label for="numero_operacion_transferencia" class="mb-1.5 mt-3 block text-xs font-semibold text-slate-700">
+                N° de constancia / operación
+            </label>
+            <input id="numero_operacion_transferencia" type="text" x-model="numeroOperacion" maxlength="100"
+                placeholder="Ingresa el número de constancia"
+                class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+        </div>
+
+        <div x-show="tipoPagoSeleccionado === 'tarjeta'" x-cloak
+            class="mt-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <label for="numero_operacion_tarjeta" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                N° de voucher / referencia
+            </label>
+            <input id="numero_operacion_tarjeta" type="text" x-model="numeroOperacion" maxlength="100"
+                placeholder="Ingresa el número de voucher"
+                class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
+        </div>
+
+        <p x-show="metodoPagoId && !tipoPagoSeleccionado" class="mt-2 text-xs text-amber-700">
+            Configura el tipo de este método de pago para poder cobrar.
+        </p>
+
+        <button type="button" @click="cobrar()"
+            :disabled="carrito.length === 0 || !metodoPagoId || !datosPagoValidos || !datosClienteValidos || procesando"
             class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none transition cursor-pointer">
             <!-- Spinner mientras se registra, check cuando está en reposo -->
             <svg x-show="procesando" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">

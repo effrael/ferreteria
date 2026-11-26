@@ -7,6 +7,7 @@ use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;

@@ -98,7 +98,7 @@
                                     class="py-3.5 pl-6 pr-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                                     Estado
                                 </th>
-                                @foreach (['Fecha', 'Número', 'Cliente', 'Método de pago', 'Vendedor'] as $titulo)
+                                @foreach (['Fecha', 'Número', 'Comprobante', 'Cliente', 'Método de pago', 'N° operación', 'Recibido / vuelto', 'Vendedor'] as $titulo)
                                     <th scope="col"
                                         class="px-3 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                                         {{ $titulo }}
@@ -139,10 +139,17 @@
                                         </span>
                                     </td>
 
+                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px]">
+                                        <a href="{{ route('admin.ventas.show', $venta) }}"
+                                            class="font-semibold text-primary hover:underline">
+                                            Abrir / imprimir
+                                        </a>
+                                    </td>
+
                                     {{-- Cliente (null = público general) --}}
                                     <td class="px-3 py-3.5 text-[13px] max-w-sm truncate">
-                                        @if ($venta->cliente)
-                                            <span class="font-medium text-primary">{{ $venta->cliente->name }}</span>
+                                        @if ($venta->cliente_nombre || $venta->cliente)
+                                            <span class="font-medium text-primary">{{ $venta->cliente_nombre ?? $venta->cliente->name }}</span>
                                         @else
                                             <span class="text-slate-400">Público general</span>
                                         @endif
@@ -151,6 +158,21 @@
                                     {{-- Método de pago: FK del punto de venta, o texto guardado por cotizaciones --}}
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
                                         {{ $venta->metodoPago?->nombre ?? $venta->metodo_pago ?? '—' }}
+                                    </td>
+
+                                    {{-- Datos de la operación y el efectivo recibido --}}
+                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
+                                        {{ $venta->numero_operacion ?? '—' }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
+                                        @if ($venta->monto_recibido !== null)
+                                            <span class="block">S/ {{ number_format((float) $venta->monto_recibido, 2) }}</span>
+                                            <span class="block text-xs text-slate-400">
+                                                Vuelto: S/ {{ number_format((float) $venta->vuelto, 2) }}
+                                            </span>
+                                        @else
+                                            —
+                                        @endif
                                     </td>
 
                                     {{-- Vendedor --}}
@@ -166,7 +188,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-6 py-16 text-center text-sm text-slate-400">
+                                    <td colspan="10" class="px-6 py-16 text-center text-sm text-slate-400">
                                         @if ($buscar !== '')
                                             No se encontraron ventas para «{{ $buscar }}».
                                         @else

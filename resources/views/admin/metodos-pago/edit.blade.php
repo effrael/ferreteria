@@ -24,7 +24,8 @@
                     </div>
                 @endif
 
-                <form action="{{ route('admin.metodos-pago.update', $metodosPago) }}" method="POST" novalidate class="space-y-5">
+                <form action="{{ route('admin.metodos-pago.update', $metodosPago) }}" method="POST"
+                    enctype="multipart/form-data" novalidate class="space-y-5">
                     @csrf
                     @method('PUT')
                     @include('admin.metodos-pago._form', ['textoBoton' => 'Guardar cambios'])
