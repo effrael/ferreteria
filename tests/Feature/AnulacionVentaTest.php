@@ -3,7 +3,6 @@
 use App\Models\AnulacionVenta;
 use App\Models\Categoria;
 use App\Models\Marca;
-use App\Models\MetodosPago;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
 use App\Models\User;
@@ -28,12 +27,9 @@ function ventaParaAnular(): array
         'preciocompra' => 5,
         'stock' => 10,
     ]);
-    $efectivo = MetodosPago::create(['nombre' => 'Efectivo', 'tipo' => 'efectivo', 'estado' => true]);
 
     test()->actingAs($vendedor)->postJson(route('admin.ventas.store'), [
-        'metodo_pago_id' => $efectivo->id,
         'tipo_comprobante' => 'nota_venta',
-        'monto_recibido' => 50,
         'items' => [['producto_id' => $producto->id, 'cantidad' => 3]],
     ])->assertCreated();
 

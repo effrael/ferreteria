@@ -98,7 +98,7 @@
                                     class="py-3.5 pl-6 pr-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                                     Estado
                                 </th>
-                                @foreach (['Fecha', 'Número', 'Comprobante', 'Cliente', 'Método de pago', 'N° operación', 'Recibido / vuelto', 'Vendedor'] as $titulo)
+                                @foreach (['Fecha', 'Número', 'Comprobante', 'Cliente', 'Vendedor'] as $titulo)
                                     <th scope="col"
                                         class="px-3 py-3.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                                         {{ $titulo }}
@@ -155,26 +155,6 @@
                                         @endif
                                     </td>
 
-                                    {{-- Método de pago: FK del punto de venta, o texto guardado por cotizaciones --}}
-                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
-                                        {{ $venta->metodoPago?->nombre ?? $venta->metodo_pago ?? '—' }}
-                                    </td>
-
-                                    {{-- Datos de la operación y el efectivo recibido --}}
-                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
-                                        {{ $venta->numero_operacion ?? '—' }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
-                                        @if ($venta->monto_recibido !== null)
-                                            <span class="block">S/ {{ number_format((float) $venta->monto_recibido, 2) }}</span>
-                                            <span class="block text-xs text-slate-400">
-                                                Vuelto: S/ {{ number_format((float) $venta->vuelto, 2) }}
-                                            </span>
-                                        @else
-                                            —
-                                        @endif
-                                    </td>
-
                                     {{-- Vendedor --}}
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
                                         {{ $venta->vendedor?->name ?? '—' }}
@@ -188,7 +168,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="10" class="px-6 py-16 text-center text-sm text-slate-400">
+                                    <td colspan="7" class="px-6 py-16 text-center text-sm text-slate-400">
                                         @if ($buscar !== '')
                                             No se encontraron ventas para «{{ $buscar }}».
                                         @else

@@ -21,16 +21,6 @@
             categoriaActiva: 'todos',
             productos: {{ Js::from($productos) }},
             carrito: [],
-            metodosPago: {{ Js::from($metodosPago) }},
-            metodoPagoId: '',
-            numeroOperacion: '',
-            montoRecibido: '',
-            bancosTransferencia: ['BCP', 'Interbank', 'BBVA', 'Scotiabank'],
-            bancoDestino: '',
-            bancoOrigen: '',
-            copiadoCampo: '',
-            comprobantePago: null,
-            qrAmpliado: false,
             clientes: {{ Js::from($clientes) }},
             clienteId: '',
             tipoComprobante: 'nota_venta',
@@ -41,13 +31,8 @@
             datosClienteAbiertos: false,
             mensajeCliente: '',
             clienteGuardando: false,
-            titularPago: '',
             comprobante: null,
             comprobanteAbierto: false,
-
-            get metodoPagoSeleccionado() {
-                return this.metodosPago.find(metodo => String(metodo.id) === String(this.metodoPagoId)) ?? null;
-            },
 
             get clientesFiltrados() {
                 const busqueda = this.busquedaCliente.trim().toLowerCase();
@@ -61,22 +46,6 @@
                     .slice(0, 6);
             },
 
-            get tipoPagoSeleccionado() {
-                return this.metodoPagoSeleccionado?.tipo ?? '';
-            },
-
-            get esYape() {
-                return this.metodoPagoSeleccionado?.nombre?.toLowerCase().includes('yape') ?? false;
-            },
-
-            get cuentaBancariaSeleccionada() {
-                return this.metodoPagoSeleccionado?.cuentas_bancarias?.[this.bancoDestino] ?? null;
-            },
-
-            get celularQr() {
-                return this.metodoPagoSeleccionado?.numero_cuenta?.trim() || '999888777';
-            },
-
             get datosClienteValidos() {
                 if (this.tipoComprobante === 'nota_venta') return true;
                 if (this.tipoComprobante === 'boleta') {
@@ -85,41 +54,6 @@
                 return /^\d{11}$/.test(this.clienteDocumento) &&
                     this.clienteNombre.trim() !== '' &&
                     this.clienteDireccion.trim() !== '';
-            },
-
-            get vuelto() {
-                const recibido = Number(this.montoRecibido) || 0;
-                return Math.max(Math.round((recibido - this.totalVenta + Number.EPSILON) * 100) / 100, 0);
-            },
-
-            get datosPagoValidos() {
-                if (!this.tipoPagoSeleccionado) return false;
-                if (this.tipoPagoSeleccionado === 'efectivo') {
-                    return (Number(this.montoRecibido) || 0) >= this.totalVenta;
-                }
-                if (this.tipoPagoSeleccionado === 'transferencia') {
-                    const cuenta = this.cuentaBancariaSeleccionada;
-                    return this.numeroOperacion.trim() !== '' &&
-                        Boolean(this.bancoDestino) &&
-                        Boolean(cuenta?.numero && /^\d{20}$/.test(cuenta.cci ?? '') && cuenta.titular);
-                }
-                return this.numeroOperacion.trim() !== '';
-            },
-
-            alCambiarMetodoPago() {
-                this.numeroOperacion = '';
-                this.montoRecibido = '';
-                this.bancoDestino = '';
-                this.bancoOrigen = '';
-                this.comprobantePago = null;
-                this.copiadoCampo = '';
-                this.qrAmpliado = false;
-                if (this.$refs.comprobantePago) this.$refs.comprobantePago.value = '';
-            },
-
-            seleccionarBancoDestino(banco) {
-                this.bancoDestino = banco;
-                this.copiadoCampo = '';
             },
 
             seleccionarCliente(cliente) {
@@ -181,14 +115,6 @@
                 this.search = '';
                 this.categoriaActiva = 'todos';
                 this.carrito = [];
-                this.metodoPagoId = '';
-                this.numeroOperacion = '';
-                this.montoRecibido = '';
-                this.bancoDestino = '';
-                this.bancoOrigen = '';
-                this.comprobantePago = null;
-                this.copiadoCampo = '';
-                this.titularPago = '';
                 this.clienteId = '';
                 this.tipoComprobante = 'nota_venta';
                 this.busquedaCliente = '';
@@ -199,22 +125,6 @@
                 this.mensajeCliente = '';
                 this.comprobante = null;
                 this.comprobanteAbierto = false;
-                this.qrAmpliado = false;
-                if (this.$refs.comprobantePago) this.$refs.comprobantePago.value = '';
-            },
-
-            async copiarTexto(texto, campo) {
-                if (!texto) return;
-
-                try {
-                    await navigator.clipboard.writeText(texto);
-                    this.copiadoCampo = campo;
-                    setTimeout(() => {
-                        if (this.copiadoCampo === campo) this.copiadoCampo = '';
-                    }, 1800);
-                } catch {
-                    alert('No se pudo copiar el dato.');
-                }
             },
 
             get productosFiltrados() {
@@ -288,20 +198,6 @@
             async cobrar() {
                 if (this.carrito.length === 0 || this.procesando) return;
 
-                if (!this.metodoPagoId) {
-                    alert('Selecciona un método de pago.');
-                    return;
-                }
-
-                if (!this.datosPagoValidos) {
-                    alert(this.tipoPagoSeleccionado === 'efectivo'
-                        ? 'El monto recibido debe ser igual o mayor al total.'
-                        : this.tipoPagoSeleccionado === 'transferencia'
-                            ? 'Selecciona una cuenta bancaria configurada e ingresa el número de operación.'
-                            : 'Completa los datos del pago para continuar.');
-                    return;
-                }
-
                 if (!this.datosClienteValidos) {
                     alert(this.tipoComprobante === 'factura'
                         ? 'Ingresa un RUC de 11 dígitos, razón social y dirección.'
@@ -314,23 +210,12 @@
                 try {
                     const formulario = new FormData();
                     const campos = {
-                        metodo_pago_id: this.metodoPagoId,
                         cliente_id: this.clienteId || '',
                         tipo_comprobante: this.tipoComprobante,
                         cliente_documento: this.clienteDocumento.trim(),
                         cliente_nombre: this.clienteNombre.trim(),
                         cliente_direccion: this.clienteDireccion.trim(),
-                        numero_operacion: this.numeroOperacion.trim(),
-                        titular_pago: this.titularPago.trim(),
                     };
-
-                    if (this.tipoPagoSeleccionado === 'efectivo') {
-                        campos.monto_recibido = Number(this.montoRecibido);
-                    }
-                    if (this.tipoPagoSeleccionado === 'transferencia') {
-                        campos.banco_destino = this.bancoDestino;
-                        campos.banco_origen = this.bancoOrigen;
-                    }
 
                     Object.entries(campos).forEach(([campo, valor]) => {
                         if (valor !== '') formulario.append(campo, String(valor));
@@ -339,10 +224,6 @@
                         formulario.append(`items[${index}][producto_id]`, item.id);
                         formulario.append(`items[${index}][cantidad]`, item.cantidad);
                     });
-                    if (this.comprobantePago) {
-                        formulario.append('comprobante_pago', this.comprobantePago);
-                    }
-
                     const respuesta = await fetch('{{ route('admin.ventas.store') }}', {
                         method: 'POST',
                         headers: {

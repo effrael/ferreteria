@@ -5,7 +5,6 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteRapidoController;
 use App\Http\Controllers\CotizacionController;
 use App\Http\Controllers\MarcaController;
-use App\Http\Controllers\MetodosPagoController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProfileController;
@@ -57,7 +56,6 @@ Route::middleware(['auth', 'role:administrador,vendedor'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::resource('metodos-pago', MetodosPagoController::class)->parameters(['metodos-pago' => 'metodosPago']);
         Route::resource('usuarios', UserController::class)->parameters(['usuarios' => 'user']);
     });
 

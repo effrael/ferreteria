@@ -16,7 +16,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            MetodoPagoSeeder::class,
             // Catálogos e inventario de ferretería (Perú)
             CategoriaSeeder::class,
             MarcaSeeder::class,
