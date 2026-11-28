@@ -90,13 +90,6 @@
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15M7.5 19.5h9m-12-3h15M6 16.5l3-3m3 3l3-3m3 3l3-3" />',
                 ],
                 [
-                    'label' => 'Marcas',
-                    'route' => 'admin.marcas.index',
-                    'active' => request()->routeIs('admin.marcas.*'),
-                    'roles' => ['administrador', 'almacenero'],
-                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 003.182 0l4.318-4.318a2.25 2.25 0 000-3.182l-9.581-9.581A2.25 2.25 0 009.568 3zM7.5 7.875a.375.375 0 100-.75.375.375 0 000 .75z" />',
-                ],
-                [
                     'label' => 'Proveedores',
                     'route' => 'admin.proveedores.index',
                     'active' => request()->routeIs('admin.proveedores.*'),
@@ -105,10 +98,10 @@
                 ],
                 [
                     // Una sola pantalla con pestañas Clientes / Personal (tabla users, por rol).
-                    'label' => $userRole === 'administrador' ? 'Clientes y personal' : 'Clientes',
+                    'label' => 'Clientes y personal',
                     'route' => 'admin.usuarios.index',
                     'active' => request()->routeIs('admin.usuarios.*'),
-                    'roles' => ['administrador', 'vendedor'],
+                    'roles' => ['administrador'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />',
                 ],
             ];

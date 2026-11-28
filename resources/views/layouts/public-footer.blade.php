@@ -45,7 +45,7 @@
                 <ul class="mt-4 space-y-2.5 text-sm">
                     <li>
                         <a href="{{ route('precios') }}" class="text-slate-600 hover:text-primary transition">
-                            Planes y precios
+                            Servicios
                         </a>
                     </li>
                     <li>
@@ -55,7 +55,7 @@
                     </li>
                      <li>
                         <a href="{{ route('precios') }}" class="text-slate-600 hover:text-primary transition">
-                            Precios
+                            Servicios
                         </a>
                     </li>
                 </ul>

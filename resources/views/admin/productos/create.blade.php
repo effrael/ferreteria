@@ -62,15 +62,21 @@
 
                         <div>
                             <label class="block text-sm font-medium text-slate-700 mb-1">Marca</label>
-                            <select name="marca_id"
-                                class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
-                                <option value="">Seleccionar...</option>
-                                @foreach ($marcas as $marca)
-                                    <option value="{{ $marca->id }}" @selected(old('marca_id') == $marca->id)>
-                                        {{ $marca->nombre }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <div class="flex items-center gap-2">
+                                <select name="marca_id"
+                                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                                    <option value="">Seleccionar...</option>
+                                    @foreach ($marcas as $marca)
+                                        <option value="{{ $marca->id }}" @selected(old('marca_id') == $marca->id)>
+                                            {{ $marca->nombre }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <a href="{{ route('admin.marcas.index') }}" target="_blank"
+                                    class="shrink-0 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
+                                    + Crear
+                                </a>
+                            </div>
                         </div>
 
                         <div>

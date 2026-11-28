@@ -221,7 +221,7 @@
                     </a>
                     <a href="{{ route('precios') }}"
                         class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-                        Ver planes
+                        Ver servicios
                     </a>
                 </div>
             </div>

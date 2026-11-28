@@ -5,7 +5,7 @@
     $enlaces = [
         ['label' => 'Inicio', 'route' => 'home'],
         ['label' => 'Nosotros', 'route' => 'nosotros'],
-        ['label' => 'Precios', 'route' => 'precios'],
+        ['label' => 'Servicios', 'route' => 'precios'],
     ];
 @endphp
 
@@ -48,10 +48,6 @@
                     <a href="{{ route('login') }}"
                         class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
                         Iniciar sesión
-                    </a>
-                    <a href="{{ route('register') }}"
-                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 transition">
-                        Prueba gratis
                     </a>
                 @endauth
             </div>
@@ -101,10 +97,6 @@
                 <a href="{{ route('login') }}"
                     class="inline-flex w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
                     Iniciar sesión
-                </a>
-                <a href="{{ route('register') }}"
-                    class="inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 transition">
-                    Prueba gratis
                 </a>
             @endauth
         </div>

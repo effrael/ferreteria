@@ -96,10 +96,6 @@
                         <thead class="bg-white">
                             <tr>
                                 <th scope="col"
-                                    class="py-3.5 pl-6 pr-3 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
-                                    N°
-                                </th>
-                                <th scope="col"
                                     class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
                                     Nombre
                                 </th>
@@ -128,10 +124,6 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($lista as $item)
                                 <tr class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
-                                    <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] text-slate-700">
-                                        {{ $lista->firstItem() + $loop->index }}
-                                    </td>
-
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] font-medium text-slate-800">
                                         {{ $item->name }}
                                     </td>
@@ -197,7 +189,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-6 py-16 text-center text-sm text-slate-400">
+                                    <td colspan="6" class="px-6 py-16 text-center text-sm text-slate-400">
                                         @if (request('buscar'))
                                             No se encontraron clientes para «{{ request('buscar') }}».
                                         @else
