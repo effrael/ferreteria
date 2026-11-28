@@ -15,13 +15,26 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(MetodoPagoSeeder::class);
+        $this->call([
+            MetodoPagoSeeder::class,
+            // Catálogos e inventario de ferretería (Perú)
+            CategoriaSeeder::class,
+            MarcaSeeder::class,
+            UnidadMedidaSeeder::class,
+            ProductoSeeder::class,
+            ProveedorSeeder::class,
+            // Personal (contraseña: password) y clientes de ejemplo
+            UsuarioSeeder::class,
+        ]);
 
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Si el usuario ya existe (db:seed sobre una base con datos), no se vuelve a crear.
+        if (! User::where('email', 'test@example.com')->exists()) {
+            User::factory()->create([
+                'name' => 'Test User',
+                'email' => 'test@example.com',
+            ]);
+        }
     }
 }

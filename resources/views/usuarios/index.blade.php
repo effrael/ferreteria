@@ -1,12 +1,13 @@
 @php
     $lista = $usuarios ?? $users;
     $esPersonal = ($tipo ?? 'clientes') === 'personal';
+    $esAdmin = auth()->user()->role === 'administrador';
 @endphp
 
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-slate-800 leading-tight">
-            {{ $esPersonal ? __('Personal') : __('Clientes') }}
+            {{ $esAdmin ? __('Clientes y personal') : __('Clientes') }}
         </h2>
     </x-slot>
 
@@ -31,7 +32,24 @@
                 </div>
             @endif
 
-            <!-- Barra superior: Buscador + Botón Crear Cliente -->
+            <!-- Pestañas: Clientes / Personal (Personal solo para el administrador) -->
+            @if ($esAdmin)
+                <div class="flex items-center gap-1 border-b border-slate-200">
+                    @foreach (['clientes' => 'Clientes', 'personal' => 'Personal'] as $clave => $etiqueta)
+                        <a href="{{ route('admin.usuarios.index', $clave === 'personal' ? ['tipo' => 'personal'] : []) }}"
+                            @class([
+                                '-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition',
+                                'border-[var(--color-primary)] text-[var(--color-primary)]' => ($tipo ?? 'clientes') === $clave,
+                                'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300' => ($tipo ?? 'clientes') !== $clave,
+                            ])>
+                            {{ $etiqueta }}
+                            <span class="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{{ $conteos[$clave] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+
+            <!-- Barra superior: Buscador + Botón Crear -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                 <form method="GET" action="{{ route('admin.usuarios.index') }}" class="relative flex-1 max-w-5xl">
                     @if ($esPersonal)
@@ -91,7 +109,7 @@
                                 </th>
                                 <th scope="col"
                                     class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
-                                    Teléfono
+                                    Dirección
                                 </th>
                                 <th scope="col"
                                     class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
@@ -123,7 +141,7 @@
                                     </td>
 
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
-                                        {{ $item->telefono ?? '—' }}
+                                        {{ $item->direccion ?? '—' }}
                                     </td>
 
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">

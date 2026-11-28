@@ -38,7 +38,13 @@ class UserController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('usuarios.index', compact('usuarios', 'filtro', 'tipo'));
+        // Totales para las pestañas Clientes / Personal.
+        $conteos = [
+            'clientes' => User::where('role', 'cliente')->count(),
+            'personal' => User::where('role', '!=', 'cliente')->count(),
+        ];
+
+        return view('usuarios.index', compact('usuarios', 'filtro', 'tipo', 'conteos'));
     }
 
     public function create(Request $request): View
