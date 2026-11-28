@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceANegocio;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
+    'negocio_id',
     'nombre',
     'codigo',
     'marca_id',
@@ -20,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Producto extends Model
 {
+    use PerteneceANegocio;
+
 
     protected function casts(): array
     {

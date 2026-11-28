@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\Cotizacion;
 use App\Models\Producto;
 use App\Models\User;
@@ -164,6 +165,7 @@ class CotizacionController extends Controller
 
         // Clientes = usuarios con rol 'cliente' y activos (módulo Clientes).
         $clientes = User::where('role', 'cliente')
+            ->where('negocio_id', Negocio::actualId())
             ->where('estado', true)
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'documento']);
@@ -177,7 +179,7 @@ class CotizacionController extends Controller
             'cliente_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('users', 'id')->where('role', 'cliente')->where('estado', true),
+                Rule::exists('users', 'id')->where('role', 'cliente')->where('estado', true)->where('negocio_id', Negocio::actualId()),
             ],
             'cliente_documento' => ['nullable', 'string', 'max:20'],
             'cliente_nombre' => ['nullable', 'string', 'max:150'],
@@ -185,7 +187,7 @@ class CotizacionController extends Controller
             'descuento' => ['nullable', 'numeric', 'min:0'],
             'envio' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'items.*.producto_id' => ['required', 'integer', Rule::exists('productos', 'id')->where('negocio_id', Negocio::actualId())],
             'items.*.cantidad' => ['required', 'integer', 'min:1'],
         ], [
             'items.required' => 'Agrega al menos un producto a la cotización.',

@@ -30,8 +30,10 @@ class MarcaSeeder extends Seeder
 
     public function run(): void
     {
+        $negocioId = NegocioSeeder::principalId();
+
         foreach (self::MARCAS as $nombre) {
-            Marca::firstOrCreate(['nombre' => $nombre]);
+            Marca::firstOrCreate(['negocio_id' => $negocioId, 'nombre' => $nombre]);
         }
     }
 }

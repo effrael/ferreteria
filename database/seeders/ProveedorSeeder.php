@@ -14,6 +14,8 @@ class ProveedorSeeder extends Seeder
 {
     public function run(): void
     {
+        $negocioId = NegocioSeeder::principalId();
+
         $proveedores = [
             ['20605123451', 'Distribuidora Ferretera Lima Norte S.A.C.', 'Herramientas manuales y eléctricas, discos y accesorios.', 'ventas@ferrelimanorte.test', '01 534 2210', 'Av. Túpac Amaru 4520, Comas, Lima', 'Carlos Huamán Quispe'],
             ['20512345672', 'Corporación de Aceros y Fierros del Sur S.A.', 'Fierro corrugado, alambre y planchas de acero.', 'pedidos@acerosdelsur.test', '054 281 455', 'Parque Industrial Mz. C Lt. 8, Cerro Colorado, Arequipa', 'Rosa Mamani Ccori'],
@@ -26,7 +28,7 @@ class ProveedorSeeder extends Seeder
         ];
 
         foreach ($proveedores as [$ruc, $razonSocial, $descripcion, $email, $telefono, $direccion, $contacto]) {
-            Proveedor::updateOrCreate(['ruc' => $ruc], [
+            Proveedor::updateOrCreate(['negocio_id' => $negocioId, 'ruc' => $ruc], [
                 'razon_social' => $razonSocial,
                 'descripcion' => $descripcion,
                 'email' => $email,
@@ -38,7 +40,7 @@ class ProveedorSeeder extends Seeder
         }
 
         // Uno inactivo, para mostrar el botón "Activar" en el CRUD.
-        Proveedor::updateOrCreate(['ruc' => '20598765439'], [
+        Proveedor::updateOrCreate(['negocio_id' => $negocioId, 'ruc' => '20598765439'], [
             'razon_social' => 'Maderas y Triplay Huancayo S.A.C.',
             'descripcion' => 'Ya no trabajamos con este proveedor.',
             'email' => null,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\Categoria;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +67,7 @@ class CategoriaController extends Controller
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('categorias', 'nombre')->ignore($categoria),
+                Rule::unique('categorias', 'nombre')->where('negocio_id', Negocio::actualId())->ignore($categoria),
             ],
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceANegocio;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Table('cotizaciones')]
 #[Fillable([
+    'negocio_id',
     'codigo',
     'user_id',
     'cliente_documento',
@@ -25,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Cotizacion extends Model
 {
+    use PerteneceANegocio;
+
     /**
      * Correlativo de la cotización: COT-00001, ...
      */

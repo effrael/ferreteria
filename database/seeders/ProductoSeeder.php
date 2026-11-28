@@ -18,12 +18,14 @@ class ProductoSeeder extends Seeder
 {
     public function run(): void
     {
-        $categorias = Categoria::pluck('id', 'nombre');
-        $marcas = Marca::pluck('id', 'nombre');
-        $unidades = UnidadMedida::pluck('id', 'nombre');
+        $negocioId = NegocioSeeder::principalId();
+
+        $categorias = Categoria::where('negocio_id', $negocioId)->pluck('id', 'nombre');
+        $marcas = Marca::where('negocio_id', $negocioId)->pluck('id', 'nombre');
+        $unidades = UnidadMedida::where('negocio_id', $negocioId)->pluck('id', 'nombre');
 
         foreach ($this->productos() as [$codigo, $nombre, $categoria, $marca, $unidad, $compra, $venta, $stock, $descripcion]) {
-            Producto::updateOrCreate(['codigo' => $codigo], [
+            Producto::updateOrCreate(['negocio_id' => $negocioId, 'codigo' => $codigo], [
                 'nombre' => $nombre,
                 'categoria_id' => $categorias[$categoria] ?? throw new RuntimeException("Falta la categoría «{$categoria}»."),
                 'marca_id' => $marcas[$marca] ?? throw new RuntimeException("Falta la marca «{$marca}»."),

@@ -12,12 +12,26 @@ use Spatie\Permission\Models\Role;
  * Personal (para iniciar sesión en la demo) y clientes de ejemplo.
  * Datos ficticios. Se puede ejecutar varias veces sin duplicar.
  *
- * Contraseña de todo el personal: password
+ * Contraseña de todo el personal (y del superadmin): password
  */
 class UsuarioSeeder extends Seeder
 {
     public function run(): void
     {
+        // Superadmin: gestiona los negocios. No pertenece a ninguno.
+        $superadmin = User::updateOrCreate(['email' => 'superadmin@ferreteria.test'], [
+            'name' => 'Superadministrador',
+            'password' => Hash::make('password'),
+            'role' => 'superadmin',
+            'negocio_id' => null,
+            'estado' => true,
+            'email_verified_at' => now(),
+        ]);
+        $this->sincronizarRolSpatie($superadmin, 'superadmin');
+
+        // El personal de la demo trabaja en el negocio principal.
+        $negocioId = NegocioSeeder::principalId();
+
         // Personal: administrador, vendedores y almacenero.
         $personal = [
             ['Administrador Ferretería', 'admin@ferreteria.test', 'administrador'],
@@ -31,6 +45,7 @@ class UsuarioSeeder extends Seeder
                 'name' => $nombre,
                 'password' => Hash::make('password'),
                 'role' => $rol,
+                'negocio_id' => $negocioId,
                 'estado' => true,
                 'email_verified_at' => now(),
             ]);
@@ -51,12 +66,13 @@ class UsuarioSeeder extends Seeder
         ];
 
         foreach ($clientes as [$nombre, $documento, $email, $direccion]) {
-            $user = User::updateOrCreate(['documento' => $documento], [
+            $user = User::updateOrCreate(['negocio_id' => $negocioId, 'documento' => $documento], [
                 'name' => $nombre,
                 'email' => $email,
                 'direccion' => $direccion,
                 'password' => Hash::make(Str::random(16)),
                 'role' => 'cliente',
+                'negocio_id' => $negocioId,
                 'estado' => true,
             ]);
 

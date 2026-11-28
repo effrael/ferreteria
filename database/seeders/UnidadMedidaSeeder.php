@@ -24,8 +24,10 @@ class UnidadMedidaSeeder extends Seeder
 
     public function run(): void
     {
+        $negocioId = NegocioSeeder::principalId();
+
         foreach (self::UNIDADES as $nombre) {
-            UnidadMedida::firstOrCreate(['nombre' => $nombre]);
+            UnidadMedida::firstOrCreate(['negocio_id' => $negocioId, 'nombre' => $nombre]);
         }
     }
 }

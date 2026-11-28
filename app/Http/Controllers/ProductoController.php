@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\Categoria;
 use App\Models\Marca;
 use App\Models\Producto;
 use App\Models\UnidadMedida;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -77,11 +77,11 @@ class ProductoController extends Controller
     private function validar(Request $request, ?Producto $producto = null): array
     {
         return $request->validate([
-            'nombre' => ['required', 'string', 'max:150', Rule::unique('productos', 'nombre')->ignore($producto)],
-            'codigo' => ['nullable', 'string', 'max:50', Rule::unique('productos', 'codigo')->ignore($producto)],
-            'marca_id' => ['nullable', 'exists:marcas,id'],
-            'categoria_id' => ['required', 'exists:categorias,id'],
-            'unidad_id' => ['nullable', 'exists:unidadmedidas,id'],
+            'nombre' => ['required', 'string', 'max:150', Rule::unique('productos', 'nombre')->where('negocio_id', Negocio::actualId())->ignore($producto)],
+            'codigo' => ['nullable', 'string', 'max:50', Rule::unique('productos', 'codigo')->where('negocio_id', Negocio::actualId())->ignore($producto)],
+            'marca_id' => ['nullable', Rule::exists('marcas', 'id')->where('negocio_id', Negocio::actualId())],
+            'categoria_id' => ['required', Rule::exists('categorias', 'id')->where('negocio_id', Negocio::actualId())],
+            'unidad_id' => ['nullable', Rule::exists('unidadmedidas', 'id')->where('negocio_id', Negocio::actualId())],
             'precioventa' => ['required', 'numeric', 'min:0.1', 'max:999999.99'],
             'preciocompra' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'stock' => ['required', 'integer', 'min:0'],
@@ -95,37 +95,5 @@ class ProductoController extends Controller
             'precioventa' => 'precio de venta',
             'preciocompra' => 'precio de compra',
         ]);
-    }
-    public function storeCategoria(Request $request): JsonResponse
-    {
-        $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100', 'unique:categorias,nombre'],
-        ]);
-
-        $categoria = Categoria::create($datos);
-
-        return response()->json($categoria, 201);
-    }
-
-    public function storeMarca(Request $request): JsonResponse
-    {
-        $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100', 'unique:marcas,nombre'],
-        ]);
-
-        $marca = Marca::create($datos);
-
-        return response()->json($marca, 201);
-    }
-
-    public function storeUnidad(Request $request): JsonResponse
-    {
-        $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:100', 'unique:unidad_medidas,nombre'],
-        ]);
-
-        $unidad = UnidadMedida::create($datos);
-
-        return response()->json($unidad, 201);
     }
 }

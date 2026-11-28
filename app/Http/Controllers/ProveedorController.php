@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\Proveedor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,7 +74,7 @@ class ProveedorController extends Controller
             'ruc' => [
                 'required',
                 'digits:11',
-                Rule::unique('proveedor', 'ruc')->ignore($proveedor),
+                Rule::unique('proveedor', 'ruc')->where('negocio_id', Negocio::actualId())->ignore($proveedor),
             ],
             'razon_social' => ['required', 'string', 'max:150'],
             'descripcion' => ['nullable', 'string', 'max:1000'],

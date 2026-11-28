@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,9 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    // El superadmin no aparece aquí: se gestiona desde Negocios.
+    private const ROLES_PERSONAL = ['administrador', 'vendedor', 'almacenero'];
+
     /**
      * ?tipo=clientes (por defecto): módulo Clientes (role = 'cliente').
      * ?tipo=personal (solo administrador): administradores, vendedores y almaceneros.
@@ -23,9 +27,9 @@ class UserController extends Controller
         $filtro = $request->input('filtro', 'todos');
         $tipo = $this->tipo($request);
 
-        $usuarios = User::query()
+        $usuarios = $this->delNegocio()
             ->when($tipo === 'clientes', fn ($q) => $q->where('role', 'cliente'))
-            ->when($tipo === 'personal', fn ($q) => $q->where('role', '!=', 'cliente'))
+            ->when($tipo === 'personal', fn ($q) => $q->whereIn('role', self::ROLES_PERSONAL))
             ->when($buscar, function ($query) use ($buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('name', 'like', "%{$buscar}%")
@@ -40,8 +44,8 @@ class UserController extends Controller
 
         // Totales para las pestañas Clientes / Personal.
         $conteos = [
-            'clientes' => User::where('role', 'cliente')->count(),
-            'personal' => User::where('role', '!=', 'cliente')->count(),
+            'clientes' => $this->delNegocio()->where('role', 'cliente')->count(),
+            'personal' => $this->delNegocio()->whereIn('role', self::ROLES_PERSONAL)->count(),
         ];
 
         return view('usuarios.index', compact('usuarios', 'filtro', 'tipo', 'conteos'));
@@ -64,6 +68,9 @@ class UserController extends Controller
         if ($datos['role'] === 'cliente') {
             $datos['password'] = Str::random(16);
         }
+
+        // El nuevo usuario queda en el mismo negocio que quien lo registra.
+        $datos['negocio_id'] = Auth::user()->negocio_id;
 
         $user = User::create($datos);
         $this->sincronizarRolSpatie($user, $datos['role']);
@@ -156,6 +163,12 @@ class UserController extends Controller
         return redirect()->route('admin.usuarios.index', $user->role === 'cliente' ? [] : ['tipo' => 'personal']);
     }
 
+    // Clientes y personal del negocio del usuario conectado.
+    private function delNegocio()
+    {
+        return User::where('negocio_id', Negocio::actualId());
+    }
+
     private function rolesPermitidos(): array
     {
         return Auth::user()->role === 'administrador'
@@ -168,6 +181,11 @@ class UserController extends Controller
      */
     private function autorizarGestion(User $user): void
     {
+        // Usuarios de otro negocio: como si no existieran.
+        if ($user->negocio_id !== Negocio::actualId()) {
+            abort(404);
+        }
+
         if (! in_array($user->role, $this->rolesPermitidos(), true)) {
             abort(403, 'Solo puedes gestionar clientes.');
         }

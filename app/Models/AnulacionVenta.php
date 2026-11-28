@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceANegocio;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -12,9 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * pendiente → aprobada (la venta queda anulada y se repone el stock) | rechazada.
  */
 #[Table('anulaciones_venta')]
-#[Fillable(['venta_id', 'solicitado_por', 'motivo', 'estado', 'atendido_por', 'respuesta', 'atendido_at'])]
+#[Fillable(['negocio_id', 'venta_id', 'solicitado_por', 'motivo', 'estado', 'atendido_por', 'respuesta', 'atendido_at'])]
 class AnulacionVenta extends Model
 {
+    use PerteneceANegocio;
+
     public const PENDIENTE = 'pendiente';
     public const APROBADA = 'aprobada';
     public const RECHAZADA = 'rechazada';

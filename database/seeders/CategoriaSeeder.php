@@ -29,8 +29,10 @@ class CategoriaSeeder extends Seeder
 
     public function run(): void
     {
+        $negocioId = NegocioSeeder::principalId();
+
         foreach (self::CATEGORIAS as $nombre) {
-            Categoria::firstOrCreate(['nombre' => $nombre]);
+            Categoria::firstOrCreate(['negocio_id' => $negocioId, 'nombre' => $nombre]);
         }
     }
 }

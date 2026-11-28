@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceANegocio;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 // La clase es plural, así que fijamos la tabla explícitamente.
 #[Table('ventas')]
 #[Fillable([
+    'negocio_id',
     'numero',
     'user_id',
     'cliente_id',
@@ -36,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Ventas extends Model
 {
+    use PerteneceANegocio;
+
     /**
      * Correlativo del comprobante: V-00000001, ...
      * Llamar dentro de una transacción.

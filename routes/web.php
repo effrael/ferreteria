@@ -5,6 +5,7 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteRapidoController;
 use App\Http\Controllers\CotizacionController;
 use App\Http\Controllers\MarcaController;
+use App\Http\Controllers\NegocioController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProfileController;
@@ -93,4 +94,13 @@ Route::middleware(['auth', 'role:administrador'])
         Route::get('anulaciones/{anulacion}', [AnulacionVentaController::class, 'show'])->name('anulaciones.show');
         Route::post('anulaciones/{anulacion}/aprobar', [AnulacionVentaController::class, 'aprobar'])->name('anulaciones.aprobar');
         Route::post('anulaciones/{anulacion}/rechazar', [AnulacionVentaController::class, 'rechazar'])->name('anulaciones.rechazar');
+    });
+
+// --- Superadmin: gestiona los negocios que usan el sistema ---
+Route::middleware(['auth', 'role:superadmin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::post('negocios/{negocio}/renovar', [NegocioController::class, 'renovar'])->name('negocios.renovar');
+        Route::resource('negocios', NegocioController::class);
     });

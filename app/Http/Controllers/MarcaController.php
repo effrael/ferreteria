@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\Marca;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +67,7 @@ class MarcaController extends Controller
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('marcas', 'nombre')->ignore($marca),
+                Rule::unique('marcas', 'nombre')->where('negocio_id', Negocio::actualId())->ignore($marca),
             ],
         ]);
     }

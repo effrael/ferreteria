@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\Categoria;
 use App\Models\Producto;
 use App\Models\User;
@@ -70,6 +71,7 @@ class VentasController extends Controller
         $categorias = Categoria::orderBy('nombre')->get();
 
         $clientes = User::where('role', 'cliente')
+            ->where('negocio_id', Negocio::actualId())
             ->where('estado', true)
             ->orderBy('name')
             ->get(['id', 'name', 'documento', 'direccion']);
@@ -81,13 +83,13 @@ class VentasController extends Controller
     {
         $datos = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'items.*.producto_id' => ['required', 'integer', Rule::exists('productos', 'id')->where('negocio_id', Negocio::actualId())],
             'items.*.cantidad' => ['required', 'integer', 'min:1'],
             // Opcional: vacío = público general.
             'cliente_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('users', 'id')->where('role', 'cliente')->where('estado', true),
+                Rule::exists('users', 'id')->where('role', 'cliente')->where('estado', true)->where('negocio_id', Negocio::actualId()),
             ],
             'tipo_comprobante' => ['required', Rule::in(['nota_venta', 'boleta', 'factura'])],
             'cliente_documento' => [
@@ -173,7 +175,7 @@ class VentasController extends Controller
             $igv = number_format(round((float) $subtotal * 0.18, 2), 2, '.', '');
             $total = bcadd($subtotal, $igv, 2);
             $cliente = ! empty($datos['cliente_id'])
-                ? User::where('role', 'cliente')->where('estado', true)->find($datos['cliente_id'])
+                ? User::where('role', 'cliente')->where('negocio_id', Negocio::actualId())->find($datos['cliente_id'])
                 : null;
 
             $venta = Ventas::create([

@@ -2,10 +2,17 @@
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
-        <!-- Nombre -->
+        <!-- Negocio: quien se registra crea su ferretería y queda como su administrador -->
         <div>
-            <x-input-label for="name" value="Nombre" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
+            <x-input-label for="negocio" value="Nombre de tu negocio" />
+            <x-text-input id="negocio" class="block mt-1 w-full" type="text" name="negocio" :value="old('negocio')" required autofocus placeholder="Ej. Ferretería El Constructor" />
+            <x-input-error :messages="$errors->get('negocio')" class="mt-2" />
+        </div>
+
+        <!-- Nombre -->
+        <div class="mt-4">
+            <x-input-label for="name" value="Tu nombre" />
+            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autocomplete="name" />
             <x-input-error :messages="$errors->get('name')" class="mt-2" />
         </div>
 

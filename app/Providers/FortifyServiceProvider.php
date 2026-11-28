@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -37,11 +38,22 @@ class FortifyServiceProvider extends ServiceProvider
             }
         });
 
-        // Tras registrarse, igual: a la ruta de su rol.
+        // Tras registrarse: el negocio nace inactivo, así que se cierra la sesión
+        // que Fortify abre sola y se vuelve al login con el aviso.
         $this->app->instance(RegisterResponse::class, new class implements RegisterResponse
         {
             public function toResponse($request)
             {
+                if ($motivo = $request->user()->motivoSinAcceso()) {
+                    Auth::guard('web')->logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
+                    return $request->wantsJson()
+                        ? new JsonResponse(['message' => $motivo], 201)
+                        : redirect()->route('login')->with('status', 'Tu negocio fue registrado. ' . $motivo);
+                }
+
                 return $request->wantsJson()
                     ? new JsonResponse('', 201)
                     : redirect($request->user()->rutaInicio());

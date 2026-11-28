@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class ClienteRapidoController extends Controller
                 'nullable',
                 'string',
                 'regex:/^(?:\d{8}|\d{11})$/',
-                Rule::unique('users', 'documento'),
+                Rule::unique('users', 'documento')->where('negocio_id', Negocio::actualId()),
             ],
             'direccion' => ['nullable', 'string', 'max:255'],
         ], [
@@ -31,6 +32,7 @@ class ClienteRapidoController extends Controller
             'email' => null,
             'password' => Str::random(40),
             'role' => 'cliente',
+            'negocio_id' => Negocio::actualId(),
             'estado' => true,
             'documento' => $datos['documento'] ?? null,
             'direccion' => $datos['direccion'] ?? null,

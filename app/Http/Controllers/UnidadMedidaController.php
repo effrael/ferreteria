@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Negocio;
 use App\Models\UnidadMedida;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -102,7 +103,7 @@ class UnidadMedidaController extends Controller
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('unidadmedidas', 'nombre')->ignore($unidad),
+                Rule::unique('unidadmedidas', 'nombre')->where('negocio_id', Negocio::actualId())->ignore($unidad),
             ],
         ]);
     }
