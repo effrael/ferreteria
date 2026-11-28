@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-slate-800 leading-tight">
-            {{ __('Editar Cliente') }}
+            {{ $user->role === 'cliente' ? __('Editar Cliente') : __('Editar Personal') }}
         </h2>
     </x-slot>
 

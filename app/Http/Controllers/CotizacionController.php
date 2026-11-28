@@ -43,7 +43,7 @@ class CotizacionController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        $codigo = 'COT-' . str_pad((string) ((Cotizacion::max('id') ?? 0) + 1), 5, '0', STR_PAD_LEFT);
+        $codigo = Cotizacion::siguienteCodigo();
 
         // Clientes = usuarios con rol 'cliente' y activos (módulo Clientes).
         $clientes = User::where('role', 'cliente')
@@ -309,15 +309,11 @@ class CotizacionController extends Controller
      * */
     private function siguienteCodigo(): string
     {
-        $ultimo = Cotizacion::lockForUpdate()->max('id') ?? 0;
-
-        return 'COT-' . str_pad((string) ($ultimo + 1), 5, '0', STR_PAD_LEFT);
+        return Cotizacion::siguienteCodigo();
     }
 
     private function siguienteNumeroVenta(): string
     {
-        $ultimo = Ventas::lockForUpdate()->max('id') ?? 0;
-
-        return 'V-' . str_pad((string) ($ultimo + 1), 8, '0', STR_PAD_LEFT);
+        return Ventas::siguienteNumero();
     }
 }

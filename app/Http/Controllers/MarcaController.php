@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Marca;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,9 +29,15 @@ class MarcaController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
-        Marca::create($this->validar($request));
+        $marca = Marca::create($this->validar($request));
+
+        // Creación rápida desde el formulario de inventario (fetch): devuelve el registro
+        // para que el select lo agregue y lo deje seleccionado.
+        if ($request->wantsJson()) {
+            return response()->json($marca, 201);
+        }
 
         return redirect()->route('admin.marcas.index')
             ->with('success', 'Marca creada correctamente.');

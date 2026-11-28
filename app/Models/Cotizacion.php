@@ -25,6 +25,17 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Cotizacion extends Model
 {
+    /**
+     * Correlativo de la cotización: COT-00001, ...
+     */
+    public static function siguienteCodigo(): string
+    {
+        $ultimo = static::lockForUpdate()->max('codigo');
+        $n = $ultimo ? (int) substr($ultimo, 4) : 0;
+
+        return 'COT-' . str_pad((string) ($n + 1), 5, '0', STR_PAD_LEFT);
+    }
+
     protected function casts(): array
     {
         return [

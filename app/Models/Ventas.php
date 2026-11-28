@@ -36,6 +36,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Ventas extends Model
 {
+    /**
+     * Correlativo del comprobante: V-00000001, ...
+     * Llamar dentro de una transacción.
+     */
+    public static function siguienteNumero(): string
+    {
+        $ultimo = static::lockForUpdate()->max('numero');
+        $n = $ultimo ? (int) substr($ultimo, 2) : 0;
+
+        return 'V-' . str_pad((string) ($n + 1), 8, '0', STR_PAD_LEFT);
+    }
+
     protected function casts(): array
     {
         return [
@@ -73,5 +85,17 @@ class Ventas extends Model
     public function metodoPago(): BelongsTo
     {
         return $this->belongsTo(MetodosPago::class, 'metodo_pago_id');
+    }
+
+    /** Solicitudes de anulación de esta venta (la más reciente primero). */
+    public function anulaciones(): HasMany
+    {
+        return $this->hasMany(AnulacionVenta::class, 'venta_id')->latest();
+    }
+
+    /** ¿Tiene una solicitud de anulación esperando respuesta? */
+    public function tieneAnulacionPendiente(): bool
+    {
+        return $this->anulaciones()->where('estado', AnulacionVenta::PENDIENTE)->exists();
     }
 }

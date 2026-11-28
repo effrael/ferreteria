@@ -34,9 +34,11 @@
             <select id="role" name="role" x-model="role" required
                 class="block w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-700 shadow-2xs focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
                 <option value="cliente">Cliente</option>
-                <option value="vendedor">Vendedor</option>
-                <option value="almacenero">Almacenero</option>
-                <option value="administrador">Administrador</option>
+                @if (auth()->user()->role === 'administrador')
+                    <option value="vendedor">Vendedor</option>
+                    <option value="almacenero">Almacenero</option>
+                    <option value="administrador">Administrador</option>
+                @endif
             </select>
             @error('role')
                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -80,7 +82,7 @@
 
     <!-- Botones de acción -->
     <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200/80">
-        <a href="{{ route('admin.usuarios.index') }}"
+        <a href="{{ route('admin.usuarios.index', ($user->role ?? 'cliente') === 'cliente' ? [] : ['tipo' => 'personal']) }}"
             class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition">
             Cancelar
         </a>

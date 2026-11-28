@@ -51,9 +51,10 @@ class VentasController extends Controller
 
     public function show(Ventas $venta): View
     {
-        $venta->load(['detalles.producto', 'metodoPago', 'cliente', 'cotizacion']);
+        $venta->load(['detalles.producto', 'metodoPago', 'cliente', 'cotizacion', 'anulaciones.solicitante:id,name', 'anulaciones.atendidoPor:id,name']);
 
         return view('admin.ventas.show', [
+            'venta' => $venta,
             'ticket' => $this->datosComprobante($venta),
         ]);
     }
@@ -398,8 +399,6 @@ class VentasController extends Controller
      */
     private function siguienteNumero(): string
     {
-        $ultimo = Ventas::lockForUpdate()->max('id') ?? 0;
-
-        return 'V-'.str_pad((string) ($ultimo + 1), 7, '0', STR_PAD_LEFT);
+        return Ventas::siguienteNumero();
     }
 }

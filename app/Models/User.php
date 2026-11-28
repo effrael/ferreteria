@@ -23,9 +23,23 @@ class User extends Authenticatable
      */
     public function tieneAccesoAlPanel(): bool
     {
-        // Los clientes nunca entran; los demás roles sí, si su cuenta está activa.
-        return in_array($this->role, ['administrador', 'vendedor', 'almacenero'], true)
-            && ($this->estado ?? true);
+        return $this->motivoSinAcceso() === null;
+    }
+
+    /**
+     * Por qué no puede entrar al panel (null = sí puede).
+     */
+    public function motivoSinAcceso(): ?string
+    {
+        if (! in_array($this->role, ['administrador', 'vendedor', 'almacenero'], true)) {
+            return 'Los clientes no tienen acceso al sistema.';
+        }
+
+        if (! ($this->estado ?? true)) {
+            return 'Tu cuenta está desactivada. Comunícate con el administrador.';
+        }
+
+        return null;
     }
 
     /**

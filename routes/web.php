@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnulacionVentaController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteRapidoController;
 use App\Http\Controllers\CotizacionController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\MetodosPagoController;
 use App\Http\Controllers\PaginaController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\UnidadMedidaController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VentasController;
@@ -41,12 +43,25 @@ Route::middleware(['auth', 'role:administrador,almacenero'])
         Route::resource('inventario', ProductoController::class);
         Route::resource('categorias', CategoriaController::class);
         Route::resource('marcas', MarcaController::class);
+        Route::resource('proveedores', ProveedorController::class)
+            ->parameters(['proveedores' => 'proveedor'])
+            ->except(['show']);
         Route::post('unidades/catalogo-estandar', [UnidadMedidaController::class, 'cargarCatalogoEstandar'])
             ->name('unidades.catalogo-estandar');
-        Route::resource('unidades', UnidadMedidaController::class);
+        Route::resource('unidades', UnidadMedidaController::class)
+            ->parameters(['unidades' => 'unidad']);
     });
 
 // --- Ventas: administrador y vendedor ---
+Route::middleware(['auth', 'role:administrador,vendedor'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::resource('metodos-pago', MetodosPagoController::class)->parameters(['metodos-pago' => 'metodosPago']);
+        Route::resource('usuarios', UserController::class)->parameters(['usuarios' => 'user']);
+    });
+
+// --- Ventas y cotizaciones ---
 Route::middleware(['auth', 'role:administrador,vendedor'])
     ->prefix('admin')
     ->name('admin.')
@@ -61,8 +76,9 @@ Route::middleware(['auth', 'role:administrador,vendedor'])
         Route::get('ventas/{venta}', [VentasController::class, 'show'])->name('ventas.show');
         Route::post('ventas/clientes', [ClienteRapidoController::class, 'store'])->name('ventas.clientes.store');
 
-        Route::resource('metodos-pago', MetodosPagoController::class)->parameters(['metodos-pago' => 'metodosPago']);
-        Route::resource('usuarios', UserController::class)->parameters(['usuarios' => 'user']);
+        // Proceso secundario, paso 1: solicitar la anulación de una venta.
+        Route::get('ventas/{venta}/anulacion', [AnulacionVentaController::class, 'create'])->name('ventas.anulacion.create');
+        Route::post('ventas/{venta}/anulacion', [AnulacionVentaController::class, 'store'])->name('ventas.anulacion.store');
 
         Route::get('cotizaciones/{cotizacion}/pago', [CotizacionController::class, 'pago'])->name('cotizaciones.pago');
         Route::post('cotizaciones/{cotizacion}/pago', [CotizacionController::class, 'confirmarPago'])->name('cotizaciones.pago.confirmar');
@@ -72,4 +88,13 @@ Route::middleware(['auth', 'role:administrador,vendedor'])
             ->only(['index', 'create', 'store', 'show', 'destroy']);
     });
 
-require __DIR__ . '/auth.php';
+// --- Proceso secundario, pasos 2 y 3: el administrador atiende las anulaciones ---
+Route::middleware(['auth', 'role:administrador'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('anulaciones', [AnulacionVentaController::class, 'index'])->name('anulaciones.index');
+        Route::get('anulaciones/{anulacion}', [AnulacionVentaController::class, 'show'])->name('anulaciones.show');
+        Route::post('anulaciones/{anulacion}/aprobar', [AnulacionVentaController::class, 'aprobar'])->name('anulaciones.aprobar');
+        Route::post('anulaciones/{anulacion}/rechazar', [AnulacionVentaController::class, 'rechazar'])->name('anulaciones.rechazar');
+    });

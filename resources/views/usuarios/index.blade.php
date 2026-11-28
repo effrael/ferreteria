@@ -1,11 +1,12 @@
 @php
     $lista = $usuarios ?? $users;
+    $esPersonal = ($tipo ?? 'clientes') === 'personal';
 @endphp
 
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-slate-800 leading-tight">
-            {{ __('Clientes') }}
+            {{ $esPersonal ? __('Personal') : __('Clientes') }}
         </h2>
     </x-slot>
 
@@ -33,6 +34,9 @@
             <!-- Barra superior: Buscador + Botón Crear Cliente -->
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                 <form method="GET" action="{{ route('admin.usuarios.index') }}" class="relative flex-1 max-w-5xl">
+                    @if ($esPersonal)
+                        <input type="hidden" name="tipo" value="personal">
+                    @endif
                     <button type="submit" aria-label="Buscar"
                         class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 hover:text-slate-600 transition cursor-pointer">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -42,11 +46,11 @@
                     </button>
 
                     <input type="search" name="buscar" value="{{ request('buscar') }}"
-                        placeholder="Buscar cliente por nombre, documento o correo..."
+                        placeholder="{{ $esPersonal ? 'Buscar personal por nombre o correo...' : 'Buscar cliente por nombre, documento o correo...' }}"
                         class="block w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-10 text-sm text-slate-700 placeholder-slate-400 shadow-2xs focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
 
                     @if (request('buscar'))
-                        <a href="{{ route('admin.usuarios.index') }}" aria-label="Limpiar búsqueda"
+                        <a href="{{ route('admin.usuarios.index', $esPersonal ? ['tipo' => 'personal'] : []) }}" aria-label="Limpiar búsqueda"
                             class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2"
                                 stroke="currentColor">
@@ -57,12 +61,12 @@
                 </form>
 
                 <div class="shrink-0">
-                    <a href="{{ route('admin.usuarios.create') }}"
+                    <a href="{{ route('admin.usuarios.create', $esPersonal ? ['tipo' => 'personal'] : []) }}"
                         class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-xs hover:opacity-90 transition cursor-pointer">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                         </svg>
-                        <span>Crear Cliente</span>
+                        <span>{{ $esPersonal ? 'Crear Personal' : 'Crear Cliente' }}</span>
                     </a>
                 </div>
             </div>
@@ -83,7 +87,7 @@
                                 </th>
                                 <th scope="col"
                                     class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
-                                    Documento
+                                    {{ $esPersonal ? 'Rol' : 'Documento' }}
                                 </th>
                                 <th scope="col"
                                     class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
@@ -115,7 +119,7 @@
                                     </td>
 
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
-                                        {{ $item->documento ?? '—' }}
+                                        {{ $esPersonal ? ucfirst($item->role) : ($item->documento ?? '—') }}
                                     </td>
 
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">
@@ -156,7 +160,7 @@
                                         <!-- Botón Activar / Desactivar -->
                                         <form action="{{ route('admin.usuarios.destroy', $item) }}"
                                             method="POST" class="inline"
-                                            onsubmit="return confirm({{ Js::from(($item->estado ? '¿Desactivar' : '¿Activar') . ' al cliente ' . $item->name . '?') }})"
+                                            onsubmit="return confirm({{ Js::from(($item->estado ? '¿Desactivar' : '¿Activar') . ($esPersonal ? ' a ' : ' al cliente ') . $item->name . '?') }})">
                                             @csrf
                                             @method('DELETE')
                                             @if ($item->estado)

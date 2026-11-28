@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UnidadMedida;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,9 +31,15 @@ class UnidadMedidaController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
-        UnidadMedida::create($this->validar($request));
+        $unidad = UnidadMedida::create($this->validar($request));
+
+        // Creación rápida desde el formulario de inventario (fetch): devuelve el registro
+        // para que el select lo agregue y lo deje seleccionado.
+        if ($request->wantsJson()) {
+            return response()->json($unidad, 201);
+        }
 
         return redirect()->route('admin.unidades.index')
             ->with('success', 'Unidad de medida creada correctamente.');

@@ -13,14 +13,19 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    /**
+     * ?tipo=clientes (por defecto): módulo Clientes (role = 'cliente').
+     * ?tipo=personal (solo administrador): administradores, vendedores y almaceneros.
+     */
     public function index(Request $request): View
     {
         $buscar = $request->input('buscar');
         $filtro = $request->input('filtro', 'todos');
+        $tipo = $this->tipo($request);
 
-        // Módulo Clientes: los clientes son usuarios con role = 'cliente'.
         $usuarios = User::query()
-            ->where('role', 'cliente')
+            ->when($tipo === 'clientes', fn ($q) => $q->where('role', 'cliente'))
+            ->when($tipo === 'personal', fn ($q) => $q->where('role', '!=', 'cliente'))
             ->when($buscar, function ($query) use ($buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('name', 'like', "%{$buscar}%")
@@ -33,13 +38,13 @@ class UserController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('usuarios.index', compact('usuarios', 'filtro'));
+        return view('usuarios.index', compact('usuarios', 'filtro', 'tipo'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $user = new User([
-            'role'   => 'cliente',
+            'role'   => $this->tipo($request) === 'personal' ? 'vendedor' : 'cliente',
             'estado' => true,
         ]);
 
@@ -57,7 +62,7 @@ class UserController extends Controller
         $user = User::create($datos);
         $this->sincronizarRolSpatie($user, $datos['role']);
 
-        return redirect()->route('admin.usuarios.index')
+        return $this->volverAlListado($user)
             ->with('success', 'Registro creado correctamente.');
     }
 
@@ -87,7 +92,7 @@ class UserController extends Controller
         $user->update($datos);
         $this->sincronizarRolSpatie($user, $datos['role']);
 
-        return redirect()->route('admin.usuarios.index')
+        return $this->volverAlListado($user)
             ->with('success', 'Registro actualizado correctamente.');
     }
 
@@ -96,7 +101,7 @@ class UserController extends Controller
         $this->autorizarGestion($user);
 
         if ($user->id === Auth::id()) {
-            return redirect()->route('admin.usuarios.index')
+            return $this->volverAlListado($user)
                 ->with('error', 'No puedes desactivar tu propia cuenta.');
         }
 
@@ -105,7 +110,7 @@ class UserController extends Controller
 
         $accion = $nuevoEstado ? 'activado' : 'desactivado';
 
-        return redirect()->route('admin.usuarios.index')
+        return $this->volverAlListado($user)
             ->with('success', "El usuario «{$user->name}» fue {$accion}.");
     }
 
@@ -133,6 +138,18 @@ class UserController extends Controller
         ]);
     }
 
+    private function tipo(Request $request): string
+    {
+        return Auth::user()->role === 'administrador' && $request->input('tipo') === 'personal'
+            ? 'personal'
+            : 'clientes';
+    }
+
+    private function volverAlListado(User $user): RedirectResponse
+    {
+        return redirect()->route('admin.usuarios.index', $user->role === 'cliente' ? [] : ['tipo' => 'personal']);
+    }
+
     private function rolesPermitidos(): array
     {
         return Auth::user()->role === 'administrador'
@@ -141,7 +158,7 @@ class UserController extends Controller
     }
 
     /**
-     * Un vendedor no puede ver, editar ni desactivar usuarios que no sean clientes.
+     * Un vendedor solo gestiona clientes.
      */
     private function autorizarGestion(User $user): void
     {

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 test('registration screen can be rendered', function () {
     $response = $this->get('/register');
 
@@ -15,5 +17,16 @@ test('new users can register', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(auth()->user()->rutaInicio());
+});
+
+test('people who register become administrators', function () {
+    $this->post('/register', [
+        'name' => 'Dueño',
+        'email' => 'dueno@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    expect(User::where('email', 'dueno@example.com')->value('role'))->toBe('administrador');
 });

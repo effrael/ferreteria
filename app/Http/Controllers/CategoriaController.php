@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,9 +29,15 @@ class CategoriaController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
-        Categoria::create($this->validar($request));
+        $categoria = Categoria::create($this->validar($request));
+
+        // Creación rápida desde el formulario de inventario (fetch): devuelve el registro
+        // para que el select lo agregue y lo deje seleccionado.
+        if ($request->wantsJson()) {
+            return response()->json($categoria, 201);
+        }
 
         return redirect()->route('admin.categorias.index')
             ->with('success', 'Categoría creada correctamente.');
