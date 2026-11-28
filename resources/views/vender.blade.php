@@ -25,7 +25,12 @@
             metodoPagoId: '',
             numeroOperacion: '',
             montoRecibido: '',
-            cuentaCopiada: false,
+            bancosTransferencia: ['BCP', 'Interbank', 'BBVA', 'Scotiabank'],
+            bancoDestino: '',
+            bancoOrigen: '',
+            copiadoCampo: '',
+            comprobantePago: null,
+            qrAmpliado: false,
             clientes: {{ Js::from($clientes) }},
             clienteId: '',
             tipoComprobante: 'nota_venta',
@@ -60,6 +65,18 @@
                 return this.metodoPagoSeleccionado?.tipo ?? '';
             },
 
+            get esYape() {
+                return this.metodoPagoSeleccionado?.nombre?.toLowerCase().includes('yape') ?? false;
+            },
+
+            get cuentaBancariaSeleccionada() {
+                return this.metodoPagoSeleccionado?.cuentas_bancarias?.[this.bancoDestino] ?? null;
+            },
+
+            get celularQr() {
+                return this.metodoPagoSeleccionado?.numero_cuenta?.trim() || '999888777';
+            },
+
             get datosClienteValidos() {
                 if (this.tipoComprobante === 'nota_venta') return true;
                 if (this.tipoComprobante === 'boleta') {
@@ -80,14 +97,29 @@
                 if (this.tipoPagoSeleccionado === 'efectivo') {
                     return (Number(this.montoRecibido) || 0) >= this.totalVenta;
                 }
+                if (this.tipoPagoSeleccionado === 'transferencia') {
+                    const cuenta = this.cuentaBancariaSeleccionada;
+                    return this.numeroOperacion.trim() !== '' &&
+                        Boolean(this.bancoDestino) &&
+                        Boolean(cuenta?.numero && /^\d{20}$/.test(cuenta.cci ?? '') && cuenta.titular);
+                }
                 return this.numeroOperacion.trim() !== '';
             },
 
             alCambiarMetodoPago() {
                 this.numeroOperacion = '';
                 this.montoRecibido = '';
-                this.titularPago = '';
-                this.cuentaCopiada = false;
+                this.bancoDestino = '';
+                this.bancoOrigen = '';
+                this.comprobantePago = null;
+                this.copiadoCampo = '';
+                this.qrAmpliado = false;
+                if (this.$refs.comprobantePago) this.$refs.comprobantePago.value = '';
+            },
+
+            seleccionarBancoDestino(banco) {
+                this.bancoDestino = banco;
+                this.copiadoCampo = '';
             },
 
             seleccionarCliente(cliente) {
@@ -152,7 +184,10 @@
                 this.metodoPagoId = '';
                 this.numeroOperacion = '';
                 this.montoRecibido = '';
-                this.cuentaCopiada = false;
+                this.bancoDestino = '';
+                this.bancoOrigen = '';
+                this.comprobantePago = null;
+                this.copiadoCampo = '';
                 this.titularPago = '';
                 this.clienteId = '';
                 this.tipoComprobante = 'nota_venta';
@@ -164,18 +199,21 @@
                 this.mensajeCliente = '';
                 this.comprobante = null;
                 this.comprobanteAbierto = false;
+                this.qrAmpliado = false;
+                if (this.$refs.comprobantePago) this.$refs.comprobantePago.value = '';
             },
 
-            async copiarNumeroCuenta() {
-                const numeroCuenta = this.metodoPagoSeleccionado?.numero_cuenta;
-                if (!numeroCuenta) return;
+            async copiarTexto(texto, campo) {
+                if (!texto) return;
 
                 try {
-                    await navigator.clipboard.writeText(numeroCuenta);
-                    this.cuentaCopiada = true;
-                    setTimeout(() => this.cuentaCopiada = false, 1800);
+                    await navigator.clipboard.writeText(texto);
+                    this.copiadoCampo = campo;
+                    setTimeout(() => {
+                        if (this.copiadoCampo === campo) this.copiadoCampo = '';
+                    }, 1800);
                 } catch {
-                    alert('No se pudo copiar el número de cuenta.');
+                    alert('No se pudo copiar el dato.');
                 }
             },
 
@@ -258,7 +296,9 @@
                 if (!this.datosPagoValidos) {
                     alert(this.tipoPagoSeleccionado === 'efectivo'
                         ? 'El monto recibido debe ser igual o mayor al total.'
-                        : 'Completa los datos del pago para continuar.');
+                        : this.tipoPagoSeleccionado === 'transferencia'
+                            ? 'Selecciona una cuenta bancaria configurada e ingresa el número de operación.'
+                            : 'Completa los datos del pago para continuar.');
                     return;
                 }
 
@@ -272,30 +312,44 @@
                 this.procesando = true;
 
                 try {
+                    const formulario = new FormData();
+                    const campos = {
+                        metodo_pago_id: this.metodoPagoId,
+                        cliente_id: this.clienteId || '',
+                        tipo_comprobante: this.tipoComprobante,
+                        cliente_documento: this.clienteDocumento.trim(),
+                        cliente_nombre: this.clienteNombre.trim(),
+                        cliente_direccion: this.clienteDireccion.trim(),
+                        numero_operacion: this.numeroOperacion.trim(),
+                        titular_pago: this.titularPago.trim(),
+                    };
+
+                    if (this.tipoPagoSeleccionado === 'efectivo') {
+                        campos.monto_recibido = Number(this.montoRecibido);
+                    }
+                    if (this.tipoPagoSeleccionado === 'transferencia') {
+                        campos.banco_destino = this.bancoDestino;
+                        campos.banco_origen = this.bancoOrigen;
+                    }
+
+                    Object.entries(campos).forEach(([campo, valor]) => {
+                        if (valor !== '') formulario.append(campo, String(valor));
+                    });
+                    this.carrito.forEach((item, index) => {
+                        formulario.append(`items[${index}][producto_id]`, item.id);
+                        formulario.append(`items[${index}][cantidad]`, item.cantidad);
+                    });
+                    if (this.comprobantePago) {
+                        formulario.append('comprobante_pago', this.comprobantePago);
+                    }
+
                     const respuesta = await fetch('{{ route('admin.ventas.store') }}', {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json',
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name=&quot;csrf-token&quot;]').content,
                         },
-                        body: JSON.stringify({
-                            metodo_pago_id: this.metodoPagoId,
-                            cliente_id: this.clienteId || null,
-                            tipo_comprobante: this.tipoComprobante,
-                            cliente_documento: this.clienteDocumento.trim() || null,
-                            cliente_nombre: this.clienteNombre.trim() || null,
-                            cliente_direccion: this.clienteDireccion.trim() || null,
-                            numero_operacion: this.numeroOperacion.trim() || null,
-                            titular_pago: this.titularPago.trim() || null,
-                            monto_recibido: this.tipoPagoSeleccionado === 'efectivo'
-                                ? Number(this.montoRecibido)
-                                : null,
-                            items: this.carrito.map(item => ({
-                                producto_id: item.id,
-                                cantidad: item.cantidad
-                            }))
-                        }),
+                        body: formulario,
                     });
 
                     const datos = await respuesta.json();

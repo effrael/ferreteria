@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
     'tipo',
     'numero_cuenta',
     'imagen_qr',
+    'cuentas_bancarias',
     'estado',
 ])]
 class MetodosPago extends Model
@@ -19,6 +20,7 @@ class MetodosPago extends Model
     protected function casts(): array
     {
         return [
+            'cuentas_bancarias' => 'array',
             'estado' => 'boolean',
         ];
     }

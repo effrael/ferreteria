@@ -35,9 +35,9 @@ class VentasController extends Controller
             ->when($buscar !== '', function ($q) use ($buscar) {
                 $q->where(function ($q) use ($buscar) {
                     $q->where('numero', 'like', "%{$buscar}%")
-                      ->orWhere('cliente_nombre', 'like', "%{$buscar}%")
-                      ->orWhere('cliente_documento', 'like', "%{$buscar}%")
-                      ->orWhereHas('cliente', fn ($c) => $c->where('name', 'like', "%{$buscar}%"));
+                        ->orWhere('cliente_nombre', 'like', "%{$buscar}%")
+                        ->orWhere('cliente_documento', 'like', "%{$buscar}%")
+                        ->orWhereHas('cliente', fn ($c) => $c->where('name', 'like', "%{$buscar}%"));
                 });
             });
 
@@ -73,7 +73,7 @@ class VentasController extends Controller
         // Solo los métodos de pago activos se ofrecen en el select de cobro.
         $metodosPago = MetodosPago::where('estado', true)
             ->orderBy('nombre')
-            ->get(['id', 'nombre', 'tipo', 'numero_cuenta', 'imagen_qr'])
+            ->get(['id', 'nombre', 'tipo', 'numero_cuenta', 'imagen_qr', 'cuentas_bancarias'])
             ->map(fn (MetodosPago $metodo) => [
                 'id' => $metodo->id,
                 'nombre' => $metodo->nombre,
@@ -82,6 +82,7 @@ class VentasController extends Controller
                 'imagen_qr' => $metodo->imagen_qr
                     ? Storage::disk('public')->url($metodo->imagen_qr)
                     : null,
+                'cuentas_bancarias' => $metodo->cuentas_bancarias ?? [],
             ]);
 
         // Clientes = usuarios con rol 'cliente' y activos.
@@ -168,6 +169,23 @@ class VentasController extends Controller
                 'string',
                 'max:100',
             ],
+            'banco_destino' => [
+                Rule::requiredIf($tipoPago === 'transferencia'),
+                Rule::prohibitedIf($tipoPago !== 'transferencia'),
+                Rule::in(['BCP', 'Interbank', 'BBVA', 'Scotiabank']),
+            ],
+            'banco_origen' => [
+                'nullable',
+                Rule::prohibitedIf($tipoPago !== 'transferencia'),
+                Rule::in(['BCP', 'Interbank', 'BBVA', 'Scotiabank', 'Otro']),
+            ],
+            'comprobante_pago' => [
+                'nullable',
+                'image',
+                'mimes:jpeg,png,webp',
+                'max:2048',
+                Rule::prohibitedIf($tipoPago !== 'transferencia'),
+            ],
             'monto_recibido' => [
                 $tipoPago === 'efectivo' ? 'required' : 'nullable',
                 'numeric',
@@ -176,7 +194,34 @@ class VentasController extends Controller
         ], [], [
             'numero_operacion' => 'número de operación',
             'monto_recibido' => 'monto recibido',
+            'banco_destino' => 'banco destino',
+            'comprobante_pago' => 'captura del comprobante',
         ]));
+
+        if ($tipoPago === 'transferencia') {
+            $cuentaBancaria = $metodoPago->cuentas_bancarias[$datos['banco_destino']] ?? null;
+
+            if (
+                ! is_array($cuentaBancaria)
+                || ! in_array($cuentaBancaria['tipo_cuenta'] ?? null, ['corriente', 'ahorros'], true)
+                || blank($cuentaBancaria['numero'] ?? null)
+                || ! preg_match('/^\d{20}$/', (string) ($cuentaBancaria['cci'] ?? ''))
+                || blank($cuentaBancaria['titular'] ?? null)
+            ) {
+                throw ValidationException::withMessages([
+                    'banco_destino' => 'La cuenta de este banco no está configurada correctamente. Avísale al administrador.',
+                ]);
+            }
+        }
+
+        $comprobantePath = null;
+        if ($request->hasFile('comprobante_pago')) {
+            $comprobantePath = $request->file('comprobante_pago')->store('comprobantes-pago', 'public');
+
+            if ($comprobantePath === false) {
+                throw new \RuntimeException('No se pudo guardar la captura del comprobante de pago.');
+            }
+        }
 
         // Agrupamos por producto: si el carrito manda el mismo id dos veces,
         // se cobra y se descuenta una sola vez la suma de las cantidades.
@@ -186,89 +231,99 @@ class VentasController extends Controller
             $cantidades[$id] = ($cantidades[$id] ?? 0) + (int) $item['cantidad'];
         }
 
-        $venta = DB::transaction(function () use ($cantidades, $request, $datos, $tipoPago) {
-            // lockForUpdate bloquea estas filas hasta cerrar la transacción:
-            // sin esto, dos cajas vendiendo a la vez pueden dejar el stock negativo.
-            $productos = Producto::whereIn('id', array_keys($cantidades))
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
+        try {
+            $venta = DB::transaction(function () use ($cantidades, $request, $datos, $tipoPago, $comprobantePath) {
+                // lockForUpdate bloquea estas filas hasta cerrar la transacción:
+                // sin esto, dos cajas vendiendo a la vez pueden dejar el stock negativo.
+                $productos = Producto::whereIn('id', array_keys($cantidades))
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
 
-            $lineas = [];
-            $subtotal = '0.00';
+                $lineas = [];
+                $subtotal = '0.00';
 
-            foreach ($cantidades as $productoId => $cantidad) {
-                $producto = $productos->get($productoId);
+                foreach ($cantidades as $productoId => $cantidad) {
+                    $producto = $productos->get($productoId);
 
-                if (! $producto->estado) {
+                    if (! $producto->estado) {
+                        throw ValidationException::withMessages([
+                            'items' => "El producto {$producto->nombre} está inactivo.",
+                        ]);
+                    }
+
+                    if ($producto->stock < $cantidad) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stock insuficiente de {$producto->nombre}: quedan {$producto->stock}.",
+                        ]);
+                    }
+
+                    // El precio se toma de la base de datos, nunca del navegador.
+                    $precio = $producto->precioventa;
+                    $lineaSubtotal = bcmul((string) $precio, (string) $cantidad, 2);
+                    $subtotal = bcadd($subtotal, $lineaSubtotal, 2);
+
+                    $lineas[] = [
+                        'producto_id' => $producto->id,
+                        'cantidad' => $cantidad,
+                        'precio' => $precio,
+                        'subtotal' => $lineaSubtotal,
+                    ];
+                }
+
+                // IGV 18 % sobre el subtotal, redondeado a 2 decimales (igual que en cotizaciones).
+                $igv = number_format(round((float) $subtotal * 0.18, 2), 2, '.', '');
+                $total = bcadd($subtotal, $igv, 2);
+                $montoRecibido = $tipoPago === 'efectivo'
+                    ? number_format((float) $datos['monto_recibido'], 2, '.', '')
+                    : $total;
+
+                if (bccomp($montoRecibido, $total, 2) < 0) {
                     throw ValidationException::withMessages([
-                        'items' => "El producto {$producto->nombre} está inactivo.",
+                        'monto_recibido' => 'El monto recibido es menor al total a pagar.',
                     ]);
                 }
 
-                if ($producto->stock < $cantidad) {
-                    throw ValidationException::withMessages([
-                        'items' => "Stock insuficiente de {$producto->nombre}: quedan {$producto->stock}.",
-                    ]);
-                }
+                $vuelto = bcsub($montoRecibido, $total, 2);
+                $cliente = ! empty($datos['cliente_id'])
+                    ? User::where('role', 'cliente')->where('estado', true)->find($datos['cliente_id'])
+                    : null;
 
-                // El precio se toma de la base de datos, nunca del navegador.
-                $precio = $producto->precioventa;
-                $lineaSubtotal = bcmul((string) $precio, (string) $cantidad, 2);
-                $subtotal = bcadd($subtotal, $lineaSubtotal, 2);
-
-                $lineas[] = [
-                    'producto_id' => $producto->id,
-                    'cantidad' => $cantidad,
-                    'precio' => $precio,
-                    'subtotal' => $lineaSubtotal,
-                ];
-            }
-
-            // IGV 18 % sobre el subtotal, redondeado a 2 decimales (igual que en cotizaciones).
-            $igv = number_format(round((float) $subtotal * 0.18, 2), 2, '.', '');
-            $total = bcadd($subtotal, $igv, 2);
-            $montoRecibido = $tipoPago === 'efectivo'
-                ? number_format((float) $datos['monto_recibido'], 2, '.', '')
-                : $total;
-
-            if (bccomp($montoRecibido, $total, 2) < 0) {
-                throw ValidationException::withMessages([
-                    'monto_recibido' => 'El monto recibido es menor al total a pagar.',
+                $venta = Ventas::create([
+                    'numero' => $this->siguienteNumero(),
+                    'user_id' => $request->user()->id,
+                    'cliente_id' => $datos['cliente_id'] ?? null, // null = público general
+                    'metodo_pago_id' => $datos['metodo_pago_id'],
+                    'numero_operacion' => $datos['numero_operacion'] ?? null,
+                    'banco_destino' => $datos['banco_destino'] ?? null,
+                    'comprobante_pago' => $comprobantePath,
+                    'tipo_comprobante' => $datos['tipo_comprobante'],
+                    'cliente_documento' => ($datos['cliente_documento'] ?? null) ?: $cliente?->documento,
+                    'cliente_nombre' => ($datos['cliente_nombre'] ?? null) ?: ($cliente?->name ?? 'Público general'),
+                    'cliente_direccion' => ($datos['cliente_direccion'] ?? null) ?: $cliente?->direccion,
+                    'titular_pago' => $datos['titular_pago'] ?? null,
+                    'subtotal' => $subtotal,
+                    'igv' => $igv,
+                    'total' => $total,
+                    'monto_recibido' => $montoRecibido,
+                    'vuelto' => $vuelto,
+                    'estado' => true,
                 ]);
+
+                foreach ($lineas as $linea) {
+                    $venta->detalles()->create($linea);
+                    $productos->get($linea['producto_id'])->decrement('stock', $linea['cantidad']);
+                }
+
+                return $venta;
+            });
+        } catch (\Throwable $exception) {
+            if (is_string($comprobantePath)) {
+                Storage::disk('public')->delete($comprobantePath);
             }
 
-            $vuelto = bcsub($montoRecibido, $total, 2);
-            $cliente = ! empty($datos['cliente_id'])
-                ? User::where('role', 'cliente')->where('estado', true)->find($datos['cliente_id'])
-                : null;
-
-            $venta = Ventas::create([
-                'numero' => $this->siguienteNumero(),
-                'user_id' => $request->user()->id,
-                'cliente_id' => $datos['cliente_id'] ?? null, // null = público general
-                'metodo_pago_id' => $datos['metodo_pago_id'],
-                'numero_operacion' => $datos['numero_operacion'] ?? null,
-                'tipo_comprobante' => $datos['tipo_comprobante'],
-                'cliente_documento' => ($datos['cliente_documento'] ?? null) ?: $cliente?->documento,
-                'cliente_nombre' => ($datos['cliente_nombre'] ?? null) ?: ($cliente?->name ?? 'Público general'),
-                'cliente_direccion' => ($datos['cliente_direccion'] ?? null) ?: $cliente?->direccion,
-                'titular_pago' => $datos['titular_pago'] ?? null,
-                'subtotal' => $subtotal,
-                'igv' => $igv,
-                'total' => $total,
-                'monto_recibido' => $montoRecibido,
-                'vuelto' => $vuelto,
-                'estado' => true,
-            ]);
-
-            foreach ($lineas as $linea) {
-                $venta->detalles()->create($linea);
-                $productos->get($linea['producto_id'])->decrement('stock', $linea['cantidad']);
-            }
-
-            return $venta;
-        });
+            throw $exception;
+        }
 
         $venta->load(['detalles.producto', 'metodoPago', 'cliente', 'cotizacion']);
 
@@ -313,6 +368,7 @@ class VentasController extends Controller
             'total' => $venta->total,
             'metodo_pago' => $venta->metodoPago?->nombre ?? $venta->metodo_pago ?? '—',
             'numero_operacion' => $venta->numero_operacion,
+            'banco_destino' => $venta->banco_destino,
             'titular_pago' => $venta->titular_pago,
             'monto_recibido' => $venta->monto_recibido,
             'vuelto' => $venta->vuelto,
@@ -344,6 +400,6 @@ class VentasController extends Controller
     {
         $ultimo = Ventas::lockForUpdate()->max('id') ?? 0;
 
-        return 'V-' . str_pad((string) ($ultimo + 1), 7, '0', STR_PAD_LEFT);
+        return 'V-'.str_pad((string) ($ultimo + 1), 7, '0', STR_PAD_LEFT);
     }
 }

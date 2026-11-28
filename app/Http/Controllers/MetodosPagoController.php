@@ -86,7 +86,7 @@ class MetodosPagoController extends Controller
 
     private function validar(Request $request, ?MetodosPago $metodosPago = null): array
     {
-        return $request->validate([
+        $datos = $request->validate([
             'nombre' => [
                 'required',
                 'string',
@@ -96,7 +96,40 @@ class MetodosPagoController extends Controller
             'tipo' => ['nullable', Rule::in(['efectivo', 'billetera', 'transferencia', 'tarjeta'])],
             'numero_cuenta' => ['nullable', 'string', 'max:100'],
             'imagen_qr' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'cuentas_bancarias' => ['nullable', 'array:BCP,Interbank,BBVA,Scotiabank'],
+            'cuentas_bancarias.*' => ['array'],
+            'cuentas_bancarias.*.tipo_cuenta' => [
+                'nullable',
+                'required_with:cuentas_bancarias.*.numero,cuentas_bancarias.*.cci,cuentas_bancarias.*.titular',
+                Rule::in(['corriente', 'ahorros']),
+            ],
+            'cuentas_bancarias.*.numero' => [
+                'nullable',
+                'string',
+                'max:34',
+                'required_with:cuentas_bancarias.*.tipo_cuenta,cuentas_bancarias.*.cci,cuentas_bancarias.*.titular',
+            ],
+            'cuentas_bancarias.*.cci' => [
+                'nullable',
+                'string',
+                'regex:/^\d{20}$/',
+                'required_with:cuentas_bancarias.*.tipo_cuenta,cuentas_bancarias.*.numero,cuentas_bancarias.*.titular',
+            ],
+            'cuentas_bancarias.*.titular' => [
+                'nullable',
+                'string',
+                'max:150',
+                'required_with:cuentas_bancarias.*.tipo_cuenta,cuentas_bancarias.*.numero,cuentas_bancarias.*.cci',
+            ],
             'estado' => ['boolean'],
         ]);
+
+        $cuentasBancarias = array_filter(
+            $datos['cuentas_bancarias'] ?? [],
+            fn (array $cuenta) => collect($cuenta)->contains(fn ($valor) => filled($valor)),
+        );
+        $datos['cuentas_bancarias'] = $cuentasBancarias ?: null;
+
+        return $datos;
     }
-    }
+}

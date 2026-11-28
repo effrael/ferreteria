@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'metodo_pago',     // módulo cotizaciones: nombre del método (texto)
     'metodo_pago_id',  // punto de venta: FK a metodos_pagos
     'numero_operacion',
+    'banco_destino',
+    'comprobante_pago',
     'tipo_comprobante',
     'cliente_documento',
     'cliente_nombre',

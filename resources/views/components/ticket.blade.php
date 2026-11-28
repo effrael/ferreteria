@@ -89,6 +89,7 @@
 
     <section class="space-y-1 border-b border-dashed border-slate-300 py-3">
         <p><span class="text-slate-500">Pago: </span><span x-text="ticket.metodo_pago"></span></p>
+        <p x-show="ticket.banco_destino"><span class="text-slate-500">Banco destino: </span><span x-text="ticket.banco_destino"></span></p>
         <p x-show="ticket.numero_operacion"><span class="text-slate-500">N° operación: </span><span x-text="ticket.numero_operacion"></span></p>
         <p x-show="ticket.titular_pago"><span class="text-slate-500">Titular: </span><span x-text="ticket.titular_pago"></span></p>
         <p x-show="ticket.monto_recibido !== null"><span class="text-slate-500">Recibido: </span><span x-text="`S/ ${Number(ticket.monto_recibido).toFixed(2)}`"></span></p>

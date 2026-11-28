@@ -1,3 +1,4 @@
+<div x-data="{ tipoPago: @js(old('tipo', $metodosPago->tipo)) }" class="space-y-5">
 <div>
     <label for="nombre" class="block text-sm font-medium text-slate-700 mb-1">
         Nombre <span class="text-red-500">*</span>
@@ -17,7 +18,7 @@
 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
     <div>
         <label for="tipo" class="mb-1 block text-sm font-medium text-slate-700">Tipo de método</label>
-        <select id="tipo" name="tipo"
+        <select id="tipo" name="tipo" x-model="tipoPago"
             class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
             <option value="">Selecciona un tipo</option>
             @foreach ([
@@ -49,6 +50,64 @@
         @enderror
     </div>
 </div>
+
+<section x-show="tipoPago === 'transferencia'" x-cloak
+    class="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+    <div>
+        <h3 class="text-sm font-semibold text-slate-800">Cuentas bancarias destino</h3>
+        <p class="mt-1 text-xs text-slate-500">Completa los datos de cada banco disponible en el Punto de venta. El CCI debe tener 20 dígitos.</p>
+    </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        @foreach (['BCP', 'Interbank', 'BBVA', 'Scotiabank'] as $banco)
+            <fieldset class="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+                <legend class="px-1 text-xs font-bold uppercase tracking-wide text-slate-700">{{ $banco }}</legend>
+                <div>
+                    <label for="cuenta_{{ $loop->index }}_tipo" class="mb-1 block text-xs font-medium text-slate-600">
+                        Tipo de cuenta
+                    </label>
+                    <select id="cuenta_{{ $loop->index }}_tipo"
+                        name="cuentas_bancarias[{{ $banco }}][tipo_cuenta]"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                        <option value="">Selecciona el tipo</option>
+                        <option value="corriente" @selected(old('cuentas_bancarias.'.$banco.'.tipo_cuenta', $metodosPago->cuentas_bancarias[$banco]['tipo_cuenta'] ?? '') === 'corriente')>
+                            Cuenta Corriente
+                        </option>
+                        <option value="ahorros" @selected(old('cuentas_bancarias.'.$banco.'.tipo_cuenta', $metodosPago->cuentas_bancarias[$banco]['tipo_cuenta'] ?? '') === 'ahorros')>
+                            Cuenta de Ahorros
+                        </option>
+                    </select>
+                </div>
+                <div>
+                    <label for="cuenta_{{ $loop->index }}_numero" class="mb-1 block text-xs font-medium text-slate-600">
+                        Número de cuenta
+                    </label>
+                    <input id="cuenta_{{ $loop->index }}_numero" type="text" maxlength="34"
+                        name="cuentas_bancarias[{{ $banco }}][numero]"
+                        value="{{ old('cuentas_bancarias.'.$banco.'.numero', $metodosPago->cuentas_bancarias[$banco]['numero'] ?? '') }}"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                </div>
+                <div>
+                    <label for="cuenta_{{ $loop->index }}_cci" class="mb-1 block text-xs font-medium text-slate-600">
+                        CCI (20 dígitos)
+                    </label>
+                    <input id="cuenta_{{ $loop->index }}_cci" type="text" inputmode="numeric" maxlength="20"
+                        pattern="[0-9]{20}" name="cuentas_bancarias[{{ $banco }}][cci]"
+                        value="{{ old('cuentas_bancarias.'.$banco.'.cci', $metodosPago->cuentas_bancarias[$banco]['cci'] ?? '') }}"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                </div>
+                <div>
+                    <label for="cuenta_{{ $loop->index }}_titular" class="mb-1 block text-xs font-medium text-slate-600">
+                        Titular
+                    </label>
+                    <input id="cuenta_{{ $loop->index }}_titular" type="text" maxlength="150"
+                        name="cuentas_bancarias[{{ $banco }}][titular]"
+                        value="{{ old('cuentas_bancarias.'.$banco.'.titular', $metodosPago->cuentas_bancarias[$banco]['titular'] ?? '') }}"
+                        class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                </div>
+            </fieldset>
+        @endforeach
+    </div>
+</section>
 
 <div>
     <label for="imagen_qr" class="mb-1 block text-sm font-medium text-slate-700">Imagen del QR</label>
@@ -83,4 +142,5 @@
             class="rounded-lg bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white shadow-xs hover:opacity-90 transition cursor-pointer">
         {{ $textoBoton }}
     </button>
+</div>
 </div>

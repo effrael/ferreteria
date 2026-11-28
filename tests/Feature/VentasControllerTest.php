@@ -7,6 +7,8 @@ use App\Models\Producto;
 use App\Models\UnidadMedida;
 use App\Models\User;
 use App\Models\Ventas;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 function prepararPuntoDeVenta(string $tipo, ?string $nombre = null): array
 {
@@ -109,6 +111,60 @@ it('guarda los datos de una venta pagada con billetera', function () {
     expect($producto->fresh()->stock)->toBe(4);
 });
 
+it('exige banco destino y número de operación para una transferencia', function () {
+    ['vendedor' => $vendedor, 'producto' => $producto, 'metodo' => $metodo] = prepararPuntoDeVenta('transferencia', 'Transferencia bancaria');
+
+    $response = $this->actingAs($vendedor)->postJson(route('admin.ventas.store'), [
+        'metodo_pago_id' => $metodo->id,
+        'tipo_comprobante' => 'nota_venta',
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+    ]);
+
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors(['numero_operacion', 'banco_destino']);
+    $this->assertDatabaseCount('ventas', 0);
+    expect($producto->fresh()->stock)->toBe(5);
+});
+
+it('guarda la cuenta destino y el comprobante opcional de una transferencia', function () {
+    ['vendedor' => $vendedor, 'producto' => $producto, 'metodo' => $metodo] = prepararPuntoDeVenta('transferencia', 'Transferencia bancaria');
+    $metodo->update([
+        'cuentas_bancarias' => [
+            'BCP' => [
+                'tipo_cuenta' => 'corriente',
+                'numero' => '193000123456',
+                'cci' => '00219300012345678901',
+                'titular' => 'Ferretería Demo S.A.C.',
+            ],
+        ],
+    ]);
+    Storage::fake('public');
+
+    $response = $this->actingAs($vendedor)->post(route('admin.ventas.store'), [
+        'metodo_pago_id' => $metodo->id,
+        'tipo_comprobante' => 'nota_venta',
+        'numero_operacion' => 'TR-12345',
+        'banco_destino' => 'BCP',
+        'banco_origen' => 'Interbank',
+        'comprobante_pago' => UploadedFile::fake()->image('transferencia.png'),
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('venta.numero_operacion', 'TR-12345')
+        ->assertJsonPath('venta.banco_destino', 'BCP');
+
+    $venta = Ventas::query()->firstOrFail();
+    $this->assertDatabaseHas('ventas', [
+        'id' => $venta->id,
+        'numero_operacion' => 'TR-12345',
+        'banco_destino' => 'BCP',
+    ]);
+    expect($venta->comprobante_pago)->not->toBeEmpty();
+    Storage::disk('public')->assertExists($venta->comprobante_pago);
+    expect($producto->fresh()->stock)->toBe(4);
+});
+
 it('muestra en el punto de venta los datos configurados del método de pago', function () {
     ['vendedor' => $vendedor] = prepararPuntoDeVenta('billetera', 'Yape');
     MetodosPago::query()->where('nombre', 'Yape')->update([
@@ -124,6 +180,27 @@ it('muestra en el punto de venta los datos configurados del método de pago', fu
         ->assertSee('N° de operación')
         ->assertSee('Tipo de comprobante')
         ->assertSee('Guardar cliente para próximas ventas');
+});
+
+it('incluye las cuentas bancarias configuradas en los datos del punto de venta', function () {
+    ['vendedor' => $vendedor, 'metodo' => $metodo] = prepararPuntoDeVenta('transferencia', 'Transferencia bancaria');
+    $metodo->update([
+        'cuentas_bancarias' => [
+            'BBVA' => [
+                'tipo_cuenta' => 'ahorros',
+                'numero' => '001122334455',
+                'cci' => '01100112233445566778',
+                'titular' => 'Ferretería Demo S.A.C.',
+            ],
+        ],
+    ]);
+
+    $this->actingAs($vendedor)->get(route('admin.vender.index'))
+        ->assertOk()
+        ->assertSee('BBVA')
+        ->assertSee('01100112233445566778')
+        ->assertSee('Ampliar QR')
+        ->assertSee('Monto exacto a transferir');
 });
 
 it('guarda los datos de boleta y muestra el ticket completo al cobrar', function () {
