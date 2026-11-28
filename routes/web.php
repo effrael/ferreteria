@@ -22,7 +22,9 @@ Route::controller(PaginaController::class)->group(function () {
     Route::get('/precios', 'precios')->name('precios');
     Route::get('/faqs', 'faqs')->name('faqs');
     Route::get('/contacto', 'contacto')->name('contacto');
-    Route::post('/contacto', 'enviarContacto')->name('contacto.store');
+    Route::post('/contacto', 'enviarContacto')->middleware('throttle:5,1')->name('contacto.store');
+
+
 });
 
 // El dashboard se eliminó: tras iniciar sesión, cada usuario entra

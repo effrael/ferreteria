@@ -116,7 +116,7 @@
         [
             'categoria' => 'pagos',
             'pregunta' => '¿Cómo puedo pagar el servicio?',
-            'respuesta' => 'Por transferencia bancaria, Yape o Plin. Por cada cobro te enviamos el comprobante correspondiente. Puedes pagar mes a mes o al año; si eliges el pago anual, te llevas dos meses gratis.',
+            'respuesta' => 'Por transferencia bancaria, Yape o Plin. Por cada cobro te enviamos el comprobante correspondiente. Puedes pagar mes a mes o al año, sin contrato de permanencia.',
         ],
         [
             'categoria' => 'pagos',

@@ -174,7 +174,7 @@
                         x-text="tipoComprobante === 'factura' ? 'RUC (11 dígitos)' : tipoComprobante === 'boleta' ? 'DNI (8 dígitos)' : 'DNI / RUC'">
                     </label>
                     <input id="cliente_documento" type="text" inputmode="numeric" maxlength="11"
-                        x-model="clienteDocumento" @input="clienteId = ''"
+                        x-model="clienteDocumento" @input="clienteId = ''; limpiarDocumento()"
                         :required="tipoComprobante !== 'nota_venta'"
                         class="block w-full rounded-lg border-slate-200 text-sm text-slate-700 focus:border-primary focus:ring-primary">
                 </div>
@@ -207,8 +207,12 @@
             </div>
         </section>
 
+        {{-- Dice qué falta en vez de dejar el botón bloqueado sin explicación --}}
+        <p x-show="carrito.length > 0 && faltanDatosCliente" x-cloak x-text="faltanDatosCliente" role="alert"
+            class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"></p>
+
         <button type="button" @click="cobrar()"
-            :disabled="carrito.length === 0 || !datosClienteValidos || procesando"
+            :disabled="carrito.length === 0 || procesando"
             class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none transition cursor-pointer">
             <!-- Spinner mientras se registra, check cuando está en reposo -->
             <svg x-show="procesando" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">

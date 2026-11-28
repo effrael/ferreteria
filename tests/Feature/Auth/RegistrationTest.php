@@ -73,3 +73,15 @@ test('if the business is deactivated while logged in, the session is closed', fu
         ->assertSessionHasErrors(['email' => 'Cuenta inactiva, contacta a soporte.']);
     $this->assertGuest();
 });
+
+test('after registering, the login shows a WhatsApp button to request activation', function () {
+    $this->followingRedirects()->post('/register', [
+        'negocio' => 'Ferretería Test',
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])
+        ->assertSee('Solicitar activación por WhatsApp')
+        ->assertSee(rawurlencode('Negocio: Ferretería Test'), false);
+});

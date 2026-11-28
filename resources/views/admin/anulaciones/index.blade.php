@@ -35,8 +35,7 @@
                     <table class="min-w-full divide-y divide-slate-200/80 text-left text-sm">
                         <thead class="bg-white">
                             <tr>
-                                <th class="py-3.5 pl-6 pr-3 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">N°</th>
-                                <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Comprobante</th>
+                                <th class="py-3.5 pl-6 pr-3 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Comprobante</th>
                                 <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Cliente</th>
                                 <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap text-right">Total</th>
                                 <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Solicitado por</th>
@@ -49,8 +48,7 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($solicitudes as $item)
                                 <tr class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
-                                    <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] text-slate-700">{{ $solicitudes->firstItem() + $loop->index }}</td>
-                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] font-medium text-slate-800">{{ $item->venta->numero }}</td>
+                                    <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] font-medium text-slate-800">{{ $item->venta->numero }}</td>
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">{{ $item->venta->cliente?->name ?? $item->venta->cliente_nombre ?? 'Público general' }}</td>
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-800 text-right tabular-nums">S/ {{ number_format((float) $item->venta->total, 2) }}</td>
                                     <td class="whitespace-nowrap px-3 py-3.5 text-[13px] text-slate-600">{{ $item->solicitante->name }}</td>
@@ -66,7 +64,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-6 py-16 text-center text-sm text-slate-400">
+                                    <td colspan="8" class="px-6 py-16 text-center text-sm text-slate-400">
                                         {{ $filtro === 'pendiente' ? 'No hay solicitudes pendientes.' : 'No hay solicitudes en este estado.' }}
                                     </td>
                                 </tr>

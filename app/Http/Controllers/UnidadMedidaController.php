@@ -85,9 +85,11 @@ class UnidadMedidaController extends Controller
 
     public function destroy(UnidadMedida $unidad): RedirectResponse
     {
-        if ($unidad->productos()->exists()) {
+        if ($total = $unidad->productos()->count()) {
             return redirect()->route('admin.unidades.index')
-                ->with('error', "No se puede eliminar «{$unidad->nombre}» porque está en uso por productos del inventario.");
+                ->with('error', $total === 1
+                    ? "No puedes eliminar la unidad de medida «{$unidad->nombre}» porque tienes 1 producto que la usa. Primero cámbiale la unidad desde Inventario."
+                    : "No puedes eliminar la unidad de medida «{$unidad->nombre}» porque tienes {$total} productos que la usan. Primero cámbiales la unidad desde Inventario.");
         }
 
         $unidad->delete();

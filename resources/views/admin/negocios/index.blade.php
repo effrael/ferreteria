@@ -58,7 +58,7 @@
                     <table class="min-w-full divide-y divide-slate-200/80 text-left text-sm">
                         <thead class="bg-white">
                             <tr>
-                                @foreach (['N°', 'Negocio', 'RUC', 'Administrador', 'Suscripción', 'Inicia – Termina', 'Usuarios', 'Estado'] as $titulo)
+                                @foreach (['Negocio', 'RUC', 'Administrador', 'Suscripción', 'Inicia – Termina', 'Usuarios', 'Estado'] as $titulo)
                                     <th class="{{ $loop->first ? 'py-3.5 pl-6 pr-3' : 'px-3 py-3.5' }} text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">{{ $titulo }}</th>
                                 @endforeach
                                 <th class="relative py-3.5 pl-3 pr-6 text-right"><span class="sr-only">Acciones</span></th>
@@ -68,8 +68,7 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($negocios as $item)
                                 <tr class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
-                                    <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] text-slate-700">{{ $negocios->firstItem() + $loop->index }}</td>
-                                    <td class="px-3 py-3.5 text-[13px] font-medium text-slate-800">
+                                    <td class="py-3.5 pl-6 pr-3 text-[13px] font-medium text-slate-800">
                                         {{ $item->nombre }}
                                         @if ($item->direccion)
                                             <p class="text-xs font-normal text-slate-500 line-clamp-1">{{ $item->direccion }}</p>
@@ -116,7 +115,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-6 py-16 text-center text-sm text-slate-400">Aún no hay negocios registrados.</td>
+                                    <td colspan="8" class="px-6 py-16 text-center text-sm text-slate-400">Aún no hay negocios registrados.</td>
                                 </tr>
                             @endforelse
                         </tbody>

@@ -14,8 +14,9 @@
             @endif
 
             @if (session('error'))
-                <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                    {{ session('error') }}
+                <div role="alert" class="flex items-start gap-3 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm font-medium text-red-700">
+                    <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+                    <span>{{ session('error') }}</span>
                 </div>
             @endif
 
@@ -75,7 +76,7 @@
                     <table class="min-w-full divide-y divide-slate-200/80 text-left text-sm">
                         <thead class="bg-white">
                             <tr>
-                                <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500">Nombre</th>
+                                <th class="py-3.5 pl-6 pr-3 text-[11px] font-semibold tracking-wider text-slate-500">Nombre</th>
                                 <th class="relative py-3.5 pl-3 pr-6 text-right">
                                     <span class="sr-only">Acciones</span>
                                 </th>
@@ -84,11 +85,11 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($items as $item)
                                 <tr class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
-                                    <td class="px-3 py-3.5 text-[13px] font-medium text-slate-800">{{ $item->nombre }}</td>
+                                    <td class="py-3.5 pl-6 pr-3 text-[13px] font-medium text-slate-800">{{ $item->nombre }}</td>
                                     <td class="py-3.5 pl-3 pr-6 text-right space-x-1">
                                         @if ($rutaBase === 'admin.unidades')
                                             <button type="button"
-                                                @click="unidadSeleccionada = {{ Js::from($item->nombre) }}; productosUnidad = {{ Js::from($item->productos->map(fn ($producto) => ['id' => $producto->id, 'nombre' => $producto->nombre, 'stock' => $producto->stock])->values()) }}; verProductos = true"
+                                                @click="unidadSeleccionada = {{ Js::from($item->nombre) }}; productosUnidad = {{ Js::from($item->productos->map(fn ($producto) => ['nombre' => $producto->nombre, 'stock' => $producto->stock])->values()) }}; verProductos = true"
                                                 class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-[var(--color-primary)] hover:bg-slate-200/70 transition">
                                                 Ver productos ({{ $item->productos_count }})
                                             </button>
@@ -188,7 +189,7 @@
                     </p>
 
                     <ul class="mt-5 divide-y divide-slate-100">
-                        <template x-for="producto in productosUnidad" :key="producto.id">
+                        <template x-for="(producto, i) in productosUnidad" :key="i">
                             <li class="flex items-center justify-between gap-4 py-3 text-sm">
                                 <span class="font-medium text-slate-800" x-text="producto.nombre"></span>
                                 <span class="shrink-0 text-slate-500">Stock: <span x-text="producto.stock"></span></span>

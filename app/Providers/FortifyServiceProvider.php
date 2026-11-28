@@ -44,14 +44,19 @@ class FortifyServiceProvider extends ServiceProvider
         {
             public function toResponse($request)
             {
-                if ($motivo = $request->user()->motivoSinAcceso()) {
+                $usuario = $request->user();
+
+                if ($motivo = $usuario->motivoSinAcceso()) {
                     Auth::guard('web')->logout();
                     $request->session()->invalidate();
                     $request->session()->regenerateToken();
 
                     return $request->wantsJson()
                         ? new JsonResponse(['message' => $motivo], 201)
-                        : redirect()->route('login')->with('status', 'Tu negocio fue registrado. ' . $motivo);
+                        : redirect()->route('login')
+                            ->with('status', 'Tu negocio fue registrado. ' . $motivo)
+                            ->with('negocio_pendiente', $usuario->negocio?->nombre)
+                            ->withInput(['email' => $usuario->email]);
                 }
 
                 return $request->wantsJson()

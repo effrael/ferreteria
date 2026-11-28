@@ -96,7 +96,7 @@
                         <thead class="bg-white">
                             <tr>
                                 <th scope="col"
-                                    class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
+                                    class="py-3.5 pl-6 pr-3 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">
                                     Nombre
                                 </th>
                                 <th scope="col"
@@ -124,7 +124,7 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($lista as $item)
                                 <tr class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
-                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] font-medium text-slate-800">
+                                    <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] font-medium text-slate-800">
                                         {{ $item->name }}
                                     </td>
 

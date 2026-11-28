@@ -54,6 +54,13 @@ class MarcaController extends Controller
 
     public function destroy(Marca $marca): RedirectResponse
     {
+        if ($total = $marca->productos()->count()) {
+            return redirect()->route('admin.marcas.index')
+                ->with('error', $total === 1
+                    ? "No puedes eliminar la marca «{$marca->nombre}» porque tienes 1 producto con esa marca. Primero cámbiale la marca desde Inventario."
+                    : "No puedes eliminar la marca «{$marca->nombre}» porque tienes {$total} productos con esa marca. Primero cámbiales la marca desde Inventario.");
+        }
+
         $marca->delete();
 
         return redirect()->route('admin.marcas.index')

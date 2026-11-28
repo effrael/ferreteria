@@ -46,14 +46,36 @@
                     .slice(0, 6);
             },
 
-            get datosClienteValidos() {
-                if (this.tipoComprobante === 'nota_venta') return true;
+            // Qué le falta al cliente para emitir boleta o factura ('' = nada).
+            get faltanDatosCliente() {
+                if (this.tipoComprobante === 'nota_venta') return '';
+
+                const documento = this.clienteDocumento.trim();
+                const faltan = [];
+
                 if (this.tipoComprobante === 'boleta') {
-                    return /^\d{8}$/.test(this.clienteDocumento) && this.clienteNombre.trim() !== '';
+                    if (!/^\d{8}$/.test(documento)) {
+                        faltan.push(documento === '' ? 'el DNI' : `un DNI de 8 dígitos (tiene ${documento.length})`);
+                    }
+                    if (this.clienteNombre.trim() === '') faltan.push('el nombre del cliente');
+                } else {
+                    if (!/^\d{11}$/.test(documento)) {
+                        faltan.push(documento === '' ? 'el RUC' : `un RUC de 11 dígitos (tiene ${documento.length})`);
+                    }
+                    if (this.clienteNombre.trim() === '') faltan.push('la razón social');
+                    if (this.clienteDireccion.trim() === '') faltan.push('la dirección');
                 }
-                return /^\d{11}$/.test(this.clienteDocumento) &&
-                    this.clienteNombre.trim() !== '' &&
-                    this.clienteDireccion.trim() !== '';
+
+                return faltan.length ? 'Para emitir la ' + this.tipoComprobante + ' falta ' + faltan.join(', ') + '.' : '';
+            },
+
+            get datosClienteValidos() {
+                return this.faltanDatosCliente === '';
+            },
+
+            // El documento solo admite números (quita espacios, guiones o puntos pegados).
+            limpiarDocumento() {
+                this.clienteDocumento = this.clienteDocumento.replace(/\D/g, '').slice(0, 11);
             },
 
             seleccionarCliente(cliente) {
@@ -199,9 +221,7 @@
                 if (this.carrito.length === 0 || this.procesando) return;
 
                 if (!this.datosClienteValidos) {
-                    alert(this.tipoComprobante === 'factura'
-                        ? 'Ingresa un RUC de 11 dígitos, razón social y dirección.'
-                        : 'Ingresa un DNI de 8 dígitos y el nombre del cliente.');
+                    document.getElementById('cliente_documento')?.focus();
                     return;
                 }
 

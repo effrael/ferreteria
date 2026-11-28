@@ -54,6 +54,13 @@ class CategoriaController extends Controller
 
     public function destroy(Categoria $categoria): RedirectResponse
     {
+        if ($total = $categoria->productos()->count()) {
+            return redirect()->route('admin.categorias.index')
+                ->with('error', $total === 1
+                    ? "No puedes eliminar la categoría «{$categoria->nombre}» porque tienes 1 producto en ella. Primero muévelo a otra categoría desde Inventario."
+                    : "No puedes eliminar la categoría «{$categoria->nombre}» porque tienes {$total} productos en ella. Primero muévelos a otra categoría desde Inventario.");
+        }
+
         $categoria->delete();
 
         return redirect()->route('admin.categorias.index')

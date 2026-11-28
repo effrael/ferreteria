@@ -76,7 +76,7 @@ it('impide eliminar una unidad que todavía usan productos', function () {
         ->delete(route('admin.unidades.destroy', $unidad));
 
     $response->assertRedirect(route('admin.unidades.index'))
-        ->assertSessionHas('error', 'No se puede eliminar «Metro» porque está en uso por productos del inventario.');
+        ->assertSessionHas('error', 'No puedes eliminar la unidad de medida «Metro» porque tienes 1 producto que la usa. Primero cámbiale la unidad desde Inventario.');
     $this->assertModelExists($unidad);
 });
 

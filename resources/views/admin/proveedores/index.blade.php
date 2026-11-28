@@ -53,7 +53,7 @@
                     <table class="min-w-full divide-y divide-slate-200/80 text-left text-sm">
                         <thead class="bg-white">
                             <tr>
-                                <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">RUC</th>
+                                <th class="py-3.5 pl-6 pr-3 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">RUC</th>
                                 <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Razón social</th>
                                 <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Contacto</th>
                                 <th class="px-3 py-3.5 text-[11px] font-semibold tracking-wider text-slate-500 whitespace-nowrap">Teléfono</th>
@@ -66,7 +66,7 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($proveedores as $item)
                                 <tr class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
-                                    <td class="whitespace-nowrap px-3 py-3.5 text-[13px] font-mono text-slate-700">{{ $item->ruc }}</td>
+                                    <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] font-mono text-slate-700">{{ $item->ruc }}</td>
                                     <td class="px-3 py-3.5 text-[13px] font-medium text-slate-800">
                                         {{ $item->razon_social }}
                                         @if ($item->descripcion)
