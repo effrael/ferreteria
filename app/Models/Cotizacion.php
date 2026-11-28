@@ -57,9 +57,26 @@ class Cotizacion extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    // La venta (orden de venta) que se genera al confirmar el pago.
+    // Solo cotizaciones antiguas pueden tener venta: antes se cobraban desde aquí.
     public function venta(): HasOne
     {
         return $this->hasOne(Ventas::class, 'cotizacion_id');
+    }
+
+    // Las cotizaciones 'pagada' vienen del flujo anterior y ya no se tocan.
+    public function esEditable(): bool
+    {
+        return $this->estado !== 'pagada';
+    }
+
+    // Fecha hasta la que se respetan los precios cotizados.
+    public function venceEl(): \Illuminate\Support\Carbon
+    {
+        return $this->created_at->copy()->addDays(\App\Http\Controllers\CotizacionController::DIAS_VIGENCIA)->endOfDay();
+    }
+
+    public function estaVigente(): bool
+    {
+        return now()->lessThanOrEqualTo($this->venceEl());
     }
 }

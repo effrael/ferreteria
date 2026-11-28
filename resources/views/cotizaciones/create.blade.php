@@ -11,16 +11,18 @@
     </x-slot>
 
     <div class="py-6">
-        <form method="POST" action="{{ route('admin.cotizaciones.store') }}"
-            x-data="cotizador({{ Js::from($productos) }})"
+        <form method="POST" action="{{ $cotizacion ? route('admin.cotizaciones.update', $cotizacion) : route('admin.cotizaciones.store') }}"
+            x-data="cotizador({{ Js::from($productos) }}, {{ Js::from(old('items') ? [] : $itemsIniciales) }})"
             class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
             @csrf
+            @if ($cotizacion)
+                @method('PUT')
+            @endif
 
             <div>
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">Vendedor</p>
-                <h1 class="text-2xl font-bold text-slate-900">Generar cotización</h1>
-                <p class="text-sm text-slate-500">Prepara una propuesta para tu cliente. · {{ $codigo }}</p>
-                <div class="mt-3">@include('cotizaciones._pasos', ['paso' => 1])</div>
+                <h1 class="text-2xl font-bold text-slate-900">{{ $cotizacion ? 'Editar cotización' : 'Generar cotización' }}</h1>
+                <p class="text-sm text-slate-500">Prepara una propuesta de precios para tu cliente. No se cobra ni se descuenta stock. · {{ $codigo }}</p>
             </div>
 
             @include('cotizaciones._alertas')
@@ -35,11 +37,13 @@
                         x-data="{
                             clientes: {{ Js::from($clientes) }},
                             clienteId: '{{ old('cliente_id') }}',
-                            nombre: {{ Js::from(old('cliente_nombre', '')) }},
-                            contacto: {{ Js::from(old('cliente_contacto', '')) }},
+                            documento: {{ Js::from(old('cliente_documento', $cotizacion?->cliente_documento ?? '')) }},
+                            nombre: {{ Js::from(old('cliente_nombre', $cotizacion && $cotizacion->cliente_nombre !== 'Público general' ? $cotizacion->cliente_nombre : '')) }},
+                            contacto: {{ Js::from(old('cliente_contacto', $cotizacion?->cliente_contacto ?? '')) }},
                             elegirCliente() {
                                 const c = this.clientes.find(x => x.id == this.clienteId);
                                 this.nombre = c ? c.name : '';
+                                this.documento = c ? (c.documento ?? '') : '';
                                 this.contacto = c ? (c.email ?? '') : '';
                             },
                         }">
@@ -63,7 +67,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">DNI / RUC</label>
-                                <input type="text" name="cliente_documento" maxlength="20" value="{{ old('cliente_documento') }}"
+                                <input type="text" name="cliente_documento" maxlength="20" x-model="documento"
                                     class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
                             </div>
                             <div class="sm:col-span-2">
@@ -114,7 +118,7 @@
                         <div class="flex items-center justify-between gap-3">
                             <p class="text-xs text-slate-500" x-show="actual">
                                 S/ <span x-text="actual ? parseFloat(actual.precioventa).toFixed(2) : ''"></span> / unidad ·
-                                Stock disponible: <span x-text="actual ? disponible(actual) : ''"></span>
+                                Stock actual: <span x-text="actual ? actual.stock : ''"></span>
                             </p>
                             <p class="text-xs text-slate-400" x-show="!actual">No hay productos que coincidan.</p>
 
@@ -182,19 +186,11 @@
                     <p class="text-[11px] text-slate-400">IGV: 18 % sobre el subtotal de productos.</p>
 
                     <div class="space-y-2">
-                        <button type="button" @click="calcular()"
-                            class="w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                            Calcular cotización
-                        </button>
-                        <button type="submit" name="accion" value="guardar" :disabled="items.length === 0"
-                            class="w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40">
-                            Guardar cotización
-                        </button>
-                        <button type="submit" name="accion" value="pago" :disabled="items.length === 0"
+                        <button type="submit" :disabled="items.length === 0"
                             class="w-full rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">
-                            Continuar al pago →
+                            {{ $cotizacion ? 'Guardar cambios' : 'Guardar cotización' }}
                         </button>
-                        <a href="{{ route('admin.cotizaciones.index') }}" class="block text-center text-xs text-slate-400 hover:text-slate-600">Cancelar</a>
+                        <a href="{{ $cotizacion ? route('admin.cotizaciones.show', $cotizacion) : route('admin.cotizaciones.index') }}" class="block text-center text-xs text-slate-400 hover:text-slate-600">Cancelar</a>
                     </div>
                 </aside>
             </div>
@@ -202,13 +198,13 @@
     </div>
 
     <script>
-        function cotizador(productos) {
+        function cotizador(productos, itemsIniciales) {
             return {
                 productos: productos,
                 busqueda: '',
                 seleccionado: '',
                 cantidad: 1,
-                items: [],
+                items: itemsIniciales || [],
                 descuento: 0,
                 envio: 0,
 
@@ -233,21 +229,10 @@
                     return this.productos.find(p => p.id == this.seleccionado) || null;
                 },
 
-                // Stock menos lo que ya agregaste a la lista.
-                disponible(p) {
-                    const ya = this.items.find(i => i.producto_id === p.id);
-                    return p.stock - (ya ? ya.cantidad : 0);
-                },
-
                 agregar() {
                     const p = this.actual;
                     const cant = parseInt(this.cantidad) || 0;
                     if (!p || cant < 1) return;
-
-                    if (cant > this.disponible(p)) {
-                        alert('Stock insuficiente. Disponible: ' + this.disponible(p));
-                        return;
-                    }
 
                     const ya = this.items.find(i => i.producto_id === p.id);
                     if (ya) {
@@ -270,12 +255,6 @@
                 get env() { return Math.max(Number(this.envio) || 0, 0); },
                 get igv() { return (this.subtotal - this.desc) * 0.18; },
                 get total() { return this.subtotal - this.desc + this.env + this.igv; },
-
-                // Corrige valores inválidos (negativos, descuento mayor al subtotal).
-                calcular() {
-                    this.descuento = this.desc;
-                    this.envio = this.env;
-                },
             };
         }
     </script>

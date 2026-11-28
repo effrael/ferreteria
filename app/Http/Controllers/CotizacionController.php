@@ -3,10 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cotizacion;
-use App\Models\MetodosPago;
 use App\Models\Producto;
 use App\Models\User;
-use App\Models\Ventas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,47 +12,166 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Cotizaciones: propuestas de precio para un cliente.
+ * Es solo un CRUD + documento imprimible (PDF desde el navegador).
+ * NO cobra ni descuenta stock: eso lo hace el módulo de Ventas.
+ */
 class CotizacionController extends Controller
 {
     // IGV del 18 %. Se aplica sobre (subtotal - descuento).
     private const IGV = 0.18;
 
-    /* 
-     | LISTADO
-     * */
-    public function index(): View
-    {
-        $cotizaciones = Cotizacion::with('vendedor')
-            ->latest()
-            ->paginate(10);
+    // Días que el precio cotizado se mantiene válido (se muestra en el documento).
+    public const DIAS_VIGENCIA = 7;
 
-        return view('cotizaciones.index', compact('cotizaciones'));
+    public function index(Request $request): View
+    {
+        $buscar = trim((string) $request->query('buscar', ''));
+
+        $cotizaciones = Cotizacion::with('vendedor')
+            ->when($buscar !== '', fn ($q) => $q->where(function ($q) use ($buscar) {
+                $q->where('codigo', 'like', "%{$buscar}%")
+                    ->orWhere('cliente_nombre', 'like', "%{$buscar}%")
+                    ->orWhere('cliente_documento', 'like', "%{$buscar}%");
+            }))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('cotizaciones.index', compact('cotizaciones', 'buscar'));
     }
 
-    /* 
-     | formulario "Generar cotización"
-     *  */
     public function create(): View
     {
-        // Los productos vienen del módulo Inventario.
+        return view('cotizaciones.create', $this->datosFormulario() + [
+            'codigo' => Cotizacion::siguienteCodigo(),
+            'cotizacion' => null,
+            'itemsIniciales' => [],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $datos = $this->validar($request);
+
+        $cotizacion = DB::transaction(function () use ($datos, $request) {
+            [$cabecera, $lineas] = $this->calcular($datos);
+
+            $cotizacion = Cotizacion::create($cabecera + [
+                'codigo' => Cotizacion::siguienteCodigo(),
+                'user_id' => $request->user()->id,
+                'estado' => 'borrador',
+            ]);
+
+            $cotizacion->detalles()->createMany($lineas);
+
+            return $cotizacion;
+        });
+
+        return redirect()->route('admin.cotizaciones.show', $cotizacion)
+            ->with('success', "Cotización {$cotizacion->codigo} guardada correctamente.");
+    }
+
+    public function show(Cotizacion $cotizacion): View
+    {
+        $cotizacion->load(['detalles.producto', 'vendedor']);
+
+        return view('cotizaciones.show', compact('cotizacion'));
+    }
+
+    public function edit(Cotizacion $cotizacion): View|RedirectResponse
+    {
+        if (! $cotizacion->esEditable()) {
+            return redirect()->route('admin.cotizaciones.show', $cotizacion)
+                ->withErrors(['cotizacion' => 'Esta cotización ya no se puede editar.']);
+        }
+
+        $cotizacion->load('detalles.producto');
+
+        $itemsIniciales = $cotizacion->detalles->map(fn ($d) => [
+            'producto_id' => $d->producto_id,
+            'nombre' => $d->producto?->nombre ?? 'Producto',
+            'precio' => (float) ($d->producto?->precioventa ?? $d->precio),
+            'cantidad' => $d->cantidad,
+        ])->values();
+
+        return view('cotizaciones.create', $this->datosFormulario() + [
+            'codigo' => $cotizacion->codigo,
+            'cotizacion' => $cotizacion,
+            'itemsIniciales' => $itemsIniciales,
+        ]);
+    }
+
+    public function update(Request $request, Cotizacion $cotizacion): RedirectResponse
+    {
+        if (! $cotizacion->esEditable()) {
+            return redirect()->route('admin.cotizaciones.show', $cotizacion)
+                ->withErrors(['cotizacion' => 'Esta cotización ya no se puede editar.']);
+        }
+
+        $datos = $this->validar($request);
+
+        DB::transaction(function () use ($datos, $cotizacion) {
+            [$cabecera, $lineas] = $this->calcular($datos);
+
+            $cotizacion->update($cabecera);
+            $cotizacion->detalles()->delete();
+            $cotizacion->detalles()->createMany($lineas);
+        });
+
+        return redirect()->route('admin.cotizaciones.show', $cotizacion)
+            ->with('success', "Cotización {$cotizacion->codigo} actualizada.");
+    }
+
+    public function destroy(Cotizacion $cotizacion): RedirectResponse
+    {
+        if (! $cotizacion->esEditable()) {
+            return redirect()->route('admin.cotizaciones.index')
+                ->withErrors(['cotizacion' => 'Esta cotización ya no se puede eliminar.']);
+        }
+
+        $codigo = $cotizacion->codigo;
+        $cotizacion->delete(); // los detalles se borran solos (cascadeOnDelete)
+
+        return redirect()->route('admin.cotizaciones.index')
+            ->with('success', "Cotización {$codigo} eliminada.");
+    }
+
+    /**
+     * Documento para el cliente: página HTML limpia que se imprime
+     * o se guarda como PDF desde el navegador (Ctrl + P → Guardar como PDF).
+     */
+    public function imprimir(Cotizacion $cotizacion): View
+    {
+        $cotizacion->load(['detalles.producto.unidadmedida', 'vendedor']);
+
+        return view('cotizaciones.documento', [
+            'cotizacion' => $cotizacion,
+            'diasVigencia' => self::DIAS_VIGENCIA,
+        ]);
+    }
+
+    /* ---------------------------------------------------------------- */
+
+    private function datosFormulario(): array
+    {
+        // Una cotización no reserva stock, así que se puede cotizar cualquier producto activo.
         $productos = Producto::with('unidadmedida')
             ->where('estado', true)
-            ->where('stock', '>', 0)
             ->orderBy('nombre')
             ->get();
-
-        $codigo = Cotizacion::siguienteCodigo();
 
         // Clientes = usuarios con rol 'cliente' y activos (módulo Clientes).
         $clientes = User::where('role', 'cliente')
             ->where('estado', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'email']);
+            ->get(['id', 'name', 'email', 'documento']);
 
-        return view('cotizaciones.create', compact('productos', 'codigo', 'clientes'));
+        return compact('productos', 'clientes');
     }
 
-    public function store(Request $request): RedirectResponse
+    private function validar(Request $request): array
     {
         $datos = $request->validate([
             'cliente_id' => [
@@ -67,7 +184,6 @@ class CotizacionController extends Controller
             'cliente_contacto' => ['nullable', 'string', 'max:150'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
             'envio' => ['nullable', 'numeric', 'min:0'],
-            'accion' => ['nullable', 'in:guardar,pago'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
             'items.*.cantidad' => ['required', 'integer', 'min:1'],
@@ -76,13 +192,24 @@ class CotizacionController extends Controller
             'cliente_id.exists' => 'El cliente seleccionado no está disponible.',
         ]);
 
-        // Si se eligió un cliente registrado, su nombre y correo salen de la BD, no del navegador.
+        // Si se eligió un cliente registrado, sus datos salen de la BD, no del navegador.
         if (! empty($datos['cliente_id'])) {
             $cliente = User::find($datos['cliente_id']);
             $datos['cliente_nombre'] = $cliente->name;
+            $datos['cliente_documento'] = $datos['cliente_documento'] ?: $cliente->documento;
             $datos['cliente_contacto'] = $datos['cliente_contacto'] ?: $cliente->email;
         }
 
+        return $datos;
+    }
+
+    /**
+     * Calcula líneas y totales. El precio SIEMPRE se toma de la base de datos.
+     *
+     * @return array{0: array, 1: array}
+     */
+    private function calcular(array $datos): array
+    {
         // Si el mismo producto llega dos veces, sumamos las cantidades.
         $cantidades = [];
         foreach ($datos['items'] as $item) {
@@ -90,230 +217,56 @@ class CotizacionController extends Controller
             $cantidades[$id] = ($cantidades[$id] ?? 0) + (int) $item['cantidad'];
         }
 
-        $cotizacion = DB::transaction(function () use ($datos, $cantidades, $request) {
-            $productos = Producto::whereIn('id', array_keys($cantidades))->get()->keyBy('id');
+        $productos = Producto::whereIn('id', array_keys($cantidades))->get()->keyBy('id');
 
-            $lineas = [];
-            $subtotal = 0.0;
+        $lineas = [];
+        $subtotal = 0.0;
 
-            foreach ($cantidades as $productoId => $cantidad) {
-                $producto = $productos->get($productoId);
+        foreach ($cantidades as $productoId => $cantidad) {
+            $producto = $productos->get($productoId);
 
-                if (! $producto->estado) {
-                    throw ValidationException::withMessages([
-                        'items' => "El producto {$producto->nombre} está inactivo.",
-                    ]);
-                }
-
-                if ($producto->stock < $cantidad) {
-                    throw ValidationException::withMessages([
-                        'items' => "Stock insuficiente de {$producto->nombre}: quedan {$producto->stock}.",
-                    ]);
-                }
-
-                // El precio SIEMPRE se toma de la base de datos, nunca del navegador.
-                $precio = (float) $producto->precioventa;
-                $lineaSubtotal = round($precio * $cantidad, 2);
-                $subtotal += $lineaSubtotal;
-
-                $lineas[] = [
-                    'producto_id' => $producto->id,
-                    'cantidad' => $cantidad,
-                    'precio' => $precio,
-                    'subtotal' => $lineaSubtotal,
-                ];
-            }
-
-            $subtotal = round($subtotal, 2);
-            $descuento = round((float) ($datos['descuento'] ?? 0), 2);
-            $envio = round((float) ($datos['envio'] ?? 0), 2);
-
-            if ($descuento > $subtotal) {
+            if (! $producto->estado) {
                 throw ValidationException::withMessages([
-                    'descuento' => 'El descuento no puede ser mayor al subtotal.',
+                    'items' => "El producto {$producto->nombre} está inactivo.",
                 ]);
             }
 
-            $igv = round(($subtotal - $descuento) * self::IGV, 2);
-            $total = round($subtotal - $descuento + $envio + $igv, 2);
+            $precio = (float) $producto->precioventa;
+            $lineaSubtotal = round($precio * $cantidad, 2);
+            $subtotal += $lineaSubtotal;
 
-            $cotizacion = Cotizacion::create([
-                'codigo' => $this->siguienteCodigo(),
-                'user_id' => $request->user()->id,
-                'cliente_documento' => $datos['cliente_documento'] ?? null,
-                'cliente_nombre' => $datos['cliente_nombre'] ?: 'Público general',
-                'cliente_contacto' => $datos['cliente_contacto'] ?? null,
-                'subtotal' => $subtotal,
-                'descuento' => $descuento,
-                'envio' => $envio,
-                'igv' => $igv,
-                'total' => $total,
-                'estado' => 'borrador',
-            ]);
-
-            foreach ($lineas as $linea) {
-                $cotizacion->detalles()->create($linea);
-            }
-
-            return $cotizacion;
-        });
-
-        if (($datos['accion'] ?? 'guardar') === 'pago') {
-            return redirect()->route('admin.cotizaciones.pago', $cotizacion);
+            $lineas[] = [
+                'producto_id' => $producto->id,
+                'cantidad' => $cantidad,
+                'precio' => $precio,
+                'subtotal' => $lineaSubtotal,
+            ];
         }
 
-        return redirect()->route('admin.cotizaciones.show', $cotizacion)
-            ->with('success', "Cotización {$cotizacion->codigo} guardada correctamente.");
-    }
+        $subtotal = round($subtotal, 2);
+        $descuento = round((float) ($datos['descuento'] ?? 0), 2);
+        $envio = round((float) ($datos['envio'] ?? 0), 2);
 
-    /* 
-     |  DETALLE y ELIMINAR
-     * */
-    public function show(Cotizacion $cotizacion): View
-    {
-        $cotizacion->load(['detalles.producto', 'vendedor', 'venta']);
-
-        return view('cotizaciones.show', compact('cotizacion'));
-    }
-
-    public function destroy(Cotizacion $cotizacion): RedirectResponse
-    {
-        if ($cotizacion->estado !== 'borrador') {
-            return redirect()->route('admin.cotizaciones.index')
-                ->withErrors(['cotizacion' => 'Solo se pueden eliminar cotizaciones en borrador.']);
-        }
-
-        $codigo = $cotizacion->codigo;
-        $cotizacion->delete(); // los detalles se borran solos (cascadeOnDelete)
-
-        return redirect()->route('admin.cotizaciones.index')
-            ->with('success', "Cotización {$codigo} eliminada.");
-    }
-
-    /* 
-     | "Procesar pago"
-     * */
-    public function pago(Cotizacion $cotizacion): View|RedirectResponse
-    {
-        if ($cotizacion->estado !== 'borrador') {
-            return redirect()->route('admin.cotizaciones.orden', $cotizacion);
-        }
-
-        $cotizacion->load('detalles.producto');
-
-        // Los métodos de pago salen de la base de datos (módulo Métodos de pago).
-        $metodos = MetodosPago::where('estado', true)->orderBy('nombre')->get();
-
-        return view('cotizaciones.pago', compact('cotizacion', 'metodos'));
-    }
-
-    public function confirmarPago(Request $request, Cotizacion $cotizacion): RedirectResponse
-    {
-        if ($cotizacion->estado !== 'borrador') {
-            return redirect()->route('admin.cotizaciones.orden', $cotizacion);
-        }
-
-        $datos = $request->validate([
-            'metodo_pago_id' => ['required', Rule::exists('metodos_pagos', 'id')->where('estado', true)],
-            'monto_recibido' => ['nullable', 'numeric', 'min:0'],
-        ], [], [
-            'metodo_pago_id' => 'método de pago',
-            'monto_recibido' => 'monto recibido',
-        ]);
-
-        $metodo = MetodosPago::findOrFail($datos['metodo_pago_id']);
-        $total = (float) $cotizacion->total;
-        $esEfectivo = mb_strtolower($metodo->nombre) === 'efectivo';
-
-        // Solo en efectivo hay "monto recibido" y "vuelto". Pago simulado en los demás.
-        $recibido = $esEfectivo ? round((float) ($datos['monto_recibido'] ?? 0), 2) : $total;
-
-        if ($recibido < $total) {
+        if ($descuento > $subtotal) {
             throw ValidationException::withMessages([
-                'monto_recibido' => 'El monto recibido es menor al total a pagar.',
+                'descuento' => 'El descuento no puede ser mayor al subtotal.',
             ]);
         }
 
-        $vuelto = round($recibido - $total, 2);
+        $igv = round(($subtotal - $descuento) * self::IGV, 2);
+        $total = round($subtotal - $descuento + $envio + $igv, 2);
 
-        DB::transaction(function () use ($cotizacion, $metodo, $recibido, $vuelto, $request) {
-            $cotizacion->load('detalles');
+        $cabecera = [
+            'cliente_documento' => $datos['cliente_documento'] ?? null,
+            'cliente_nombre' => ($datos['cliente_nombre'] ?? null) ?: 'Público general',
+            'cliente_contacto' => $datos['cliente_contacto'] ?? null,
+            'subtotal' => $subtotal,
+            'descuento' => $descuento,
+            'envio' => $envio,
+            'igv' => $igv,
+            'total' => $total,
+        ];
 
-            // lockForUpdate: evita que dos ventas simultáneas dejen el stock negativo.
-            $productos = Producto::whereIn('id', $cotizacion->detalles->pluck('producto_id'))
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
-            foreach ($cotizacion->detalles as $detalle) {
-                $producto = $productos->get($detalle->producto_id);
-
-                if (! $producto->estado || $producto->stock < $detalle->cantidad) {
-                    throw ValidationException::withMessages([
-                        'metodo_pago_id' => "Stock insuficiente de {$producto->nombre}: quedan {$producto->stock}.",
-                    ]);
-                }
-            }
-
-            // La orden de venta es un registro de la tabla "ventas".
-            $venta = Ventas::create([
-                'numero' => $this->siguienteNumeroVenta(),
-                'user_id' => $request->user()->id,
-                'cliente_id' => null,
-                'cotizacion_id' => $cotizacion->id,
-                'metodo_pago' => $metodo->nombre,
-                'metodo_pago_id' => $metodo->id,
-                'subtotal' => $cotizacion->subtotal,
-                'descuento' => $cotizacion->descuento,
-                'envio' => $cotizacion->envio,
-                'igv' => $cotizacion->igv,
-                'total' => $cotizacion->total,
-                'monto_recibido' => $recibido,
-                'vuelto' => $vuelto,
-                'estado' => true,
-            ]);
-
-            foreach ($cotizacion->detalles as $detalle) {
-                $venta->detalles()->create([
-                    'producto_id' => $detalle->producto_id,
-                    'cantidad' => $detalle->cantidad,
-                    'precio' => $detalle->precio,
-                    'subtotal' => $detalle->subtotal,
-                ]);
-
-                $productos->get($detalle->producto_id)->decrement('stock', $detalle->cantidad);
-            }
-
-            $cotizacion->update(['estado' => 'pagada']);
-        });
-
-        return redirect()->route('admin.cotizaciones.orden', $cotizacion);
-    }
-
-    /* 
-     | "Orden de venta registrada"
-     * */
-    public function orden(Cotizacion $cotizacion): View|RedirectResponse
-    {
-        $cotizacion->load(['venta.vendedor', 'detalles.producto']);
-
-        if (! $cotizacion->venta) {
-            return redirect()->route('admin.cotizaciones.pago', $cotizacion);
-        }
-
-        return view('cotizaciones.orden', compact('cotizacion'));
-    }
-
-    /* 
-     | Correlativos
-     * */
-    private function siguienteCodigo(): string
-    {
-        return Cotizacion::siguienteCodigo();
-    }
-
-    private function siguienteNumeroVenta(): string
-    {
-        return Ventas::siguienteNumero();
+        return [$cabecera, $lineas];
     }
 }

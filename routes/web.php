@@ -80,12 +80,10 @@ Route::middleware(['auth', 'role:administrador,vendedor'])
         Route::get('ventas/{venta}/anulacion', [AnulacionVentaController::class, 'create'])->name('ventas.anulacion.create');
         Route::post('ventas/{venta}/anulacion', [AnulacionVentaController::class, 'store'])->name('ventas.anulacion.store');
 
-        Route::get('cotizaciones/{cotizacion}/pago', [CotizacionController::class, 'pago'])->name('cotizaciones.pago');
-        Route::post('cotizaciones/{cotizacion}/pago', [CotizacionController::class, 'confirmarPago'])->name('cotizaciones.pago.confirmar');
-        Route::get('cotizaciones/{cotizacion}/orden', [CotizacionController::class, 'orden'])->name('cotizaciones.orden');
+        // Cotizaciones: CRUD + documento imprimible. No cobra; el cobro está en Ventas.
+        Route::get('cotizaciones/{cotizacion}/imprimir', [CotizacionController::class, 'imprimir'])->name('cotizaciones.imprimir');
         Route::resource('cotizaciones', CotizacionController::class)
-            ->parameters(['cotizaciones' => 'cotizacion'])
-            ->only(['index', 'create', 'store', 'show', 'destroy']);
+            ->parameters(['cotizaciones' => 'cotizacion']);
     });
 
 // --- Proceso secundario, pasos 2 y 3: el administrador atiende las anulaciones ---

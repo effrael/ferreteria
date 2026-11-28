@@ -21,11 +21,7 @@
                         <p>{{ $cotizacion->created_at->format('d/m/Y H:i') }}</p>
                         <p>Vendedor: {{ $cotizacion->vendedor->name }}</p>
                         <p class="mt-1">
-                            @if ($cotizacion->estado === 'pagada')
-                                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Pagada</span>
-                            @else
-                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Borrador</span>
-                            @endif
+                            @include('cotizaciones._estado')
                         </p>
                     </div>
                 </div>
@@ -55,6 +51,12 @@
 
                 <dl class="ml-auto w-full max-w-xs space-y-1 text-sm">
                     <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>S/ {{ number_format($cotizacion->subtotal, 2) }}</dd></div>
+                    @if ($cotizacion->descuento > 0)
+                        <div class="flex justify-between"><dt class="text-slate-500">Descuento</dt><dd>- S/ {{ number_format($cotizacion->descuento, 2) }}</dd></div>
+                    @endif
+                    @if ($cotizacion->envio > 0)
+                        <div class="flex justify-between"><dt class="text-slate-500">Envío</dt><dd>S/ {{ number_format($cotizacion->envio, 2) }}</dd></div>
+                    @endif
                     <div class="flex justify-between"><dt class="text-slate-500">IGV (18 %)</dt><dd>S/ {{ number_format($cotizacion->igv, 2) }}</dd></div>
                     <div class="flex justify-between border-t border-slate-200 pt-2 text-base font-bold">
                         <dt>Total</dt><dd class="text-[var(--color-primary)]">S/ {{ number_format($cotizacion->total, 2) }}</dd>
@@ -66,13 +68,12 @@
                 <a href="{{ route('admin.cotizaciones.index') }}"
                     class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Volver al listado</a>
 
-                @if ($cotizacion->estado === 'borrador')
-                    <a href="{{ route('admin.cotizaciones.pago', $cotizacion) }}"
-                        class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Continuar al pago →</a>
-                @else
-                    <a href="{{ route('admin.cotizaciones.orden', $cotizacion) }}"
-                        class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Ver orden de venta</a>
+                @if ($cotizacion->esEditable())
+                    <a href="{{ route('admin.cotizaciones.edit', $cotizacion) }}"
+                        class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Editar</a>
                 @endif
+                <a href="{{ route('admin.cotizaciones.imprimir', $cotizacion) }}" target="_blank"
+                    class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Imprimir / Descargar PDF</a>
             </div>
         </div>
     </div>
