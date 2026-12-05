@@ -33,7 +33,8 @@ class UserController extends Controller
             ->when($buscar, function ($query) use ($buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('name', 'like', "%{$buscar}%")
-                      ->orWhere('email', 'like', "%{$buscar}%");
+                      ->orWhere('email', 'like', "%{$buscar}%")
+                      ->orWhere('documento', 'like', "%{$buscar}%");
                 });
             })
             ->when($filtro === 'activos', fn ($q) => $q->where('estado', true))
@@ -143,11 +144,23 @@ class UserController extends Controller
                 'confirmed',
             ],
             'estado'   => ['boolean'],
-        ], [], [
+            // Igual que el registro rápido del punto de venta (ClienteRapidoController).
+            'documento' => [
+                'nullable',
+                'string',
+                'regex:/^(?:\d{8}|\d{11})$/',
+                Rule::unique('users', 'documento')->where('negocio_id', Negocio::actualId())->ignore($user),
+            ],
+            'direccion' => ['nullable', 'string', 'max:255'],
+        ], [
+            'documento.regex'  => 'El documento debe ser un DNI de 8 dígitos o un RUC de 11 dígitos.',
+            'documento.unique' => 'Ya existe un cliente registrado con este documento.',
+        ], [
             'name'     => 'nombre',
             'email'    => 'correo electrónico',
             'role'     => 'rol',
             'password' => 'contraseña',
+            'direccion' => 'dirección',
         ]);
     }
 

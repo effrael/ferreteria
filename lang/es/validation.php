@@ -184,7 +184,6 @@ return [
         'categoria_id' => 'categoría',
         'marca_id' => 'marca',
         'unidadmedida_id' => 'unidad de medida',
-        'metodo_pago_id' => 'método de pago',
         'cliente_id' => 'cliente',
         'cliente_documento' => 'DNI / RUC',
         'cliente_nombre' => 'nombre del cliente',

@@ -171,7 +171,7 @@
             <div x-show="tipoComprobante !== 'nota_venta' || datosClienteAbiertos" x-cloak class="space-y-3">
                 <div>
                     <label for="cliente_documento" class="mb-1.5 block text-xs font-semibold text-slate-700"
-                        x-text="tipoComprobante === 'factura' ? 'RUC (11 dígitos)' : tipoComprobante === 'boleta' ? 'DNI (8 dígitos)' : 'DNI / RUC'">
+                        x-text="tipoComprobante === 'factura' ? 'RUC (11 dígitos)' : tipoComprobante === 'boleta' ? 'DNI (8 dígitos) o RUC (11 dígitos)' : 'DNI / RUC'">
                     </label>
                     <input id="cliente_documento" type="text" inputmode="numeric" maxlength="11"
                         x-model="clienteDocumento" @input="clienteId = ''; limpiarDocumento()"

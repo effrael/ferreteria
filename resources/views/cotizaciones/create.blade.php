@@ -10,9 +10,27 @@
         </div>
     </x-slot>
 
+    @php
+        // Si el servidor rechazó el formulario (p. ej. por stock), se reconstruye el carrito
+        // con lo que el usuario había enviado, para que no tenga que agregarlo todo de nuevo.
+        $itemsCarrito = $itemsIniciales;
+        if (is_array(old('items'))) {
+            $porId = $productos->keyBy('id');
+            $itemsCarrito = collect(old('items'))
+                ->filter(fn ($i) => $porId->has((int) ($i['producto_id'] ?? 0)))
+                ->map(fn ($i) => [
+                    'producto_id' => (int) $i['producto_id'],
+                    'nombre' => $porId[(int) $i['producto_id']]->nombre,
+                    'precio' => (float) $porId[(int) $i['producto_id']]->precioventa,
+                    'cantidad' => max(1, (int) ($i['cantidad'] ?? 1)),
+                    'stock' => (int) $porId[(int) $i['producto_id']]->stock,
+                ])->values();
+        }
+    @endphp
+
     <div class="py-6">
         <form method="POST" action="{{ $cotizacion ? route('admin.cotizaciones.update', $cotizacion) : route('admin.cotizaciones.store') }}"
-            x-data="cotizador({{ Js::from($productos) }}, {{ Js::from(old('items') ? [] : $itemsIniciales) }})"
+            x-data="cotizador({{ Js::from($productos) }}, {{ Js::from($itemsCarrito) }})"
             class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
             @csrf
             @if ($cotizacion)
@@ -104,29 +122,41 @@
                                 <select x-model="seleccionado"
                                     class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
                                     <template x-for="p in filtrados" :key="p.id">
-                                        <option :value="p.id" x-text="p.nombre"></option>
+                                        <option :value="p.id" x-text="p.stock > 0 ? p.nombre : p.nombre + ' (agotado)'"></option>
                                     </template>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-600 mb-1">Cantidad solicitada</label>
-                                <input type="number" min="1" x-model.number="cantidad"
-                                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                                <input type="number" min="1" :max="disponible" x-model.number="cantidad"
+                                    :class="excede ? 'border-red-400 bg-red-50 text-red-700' : 'border-slate-200 text-slate-700'"
+                                    class="w-full rounded-lg border px-3 py-2 text-sm">
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between gap-3">
                             <p class="text-xs text-slate-500" x-show="actual">
                                 S/ <span x-text="actual ? parseFloat(actual.precioventa).toFixed(2) : ''"></span> / unidad ·
-                                Stock actual: <span x-text="actual ? actual.stock : ''"></span>
+                                <template x-if="actual && actual.stock > 0">
+                                    <span>Stock actual: <span x-text="actual.stock"></span>
+                                        <span x-show="enCarrito > 0" x-text="'(' + enCarrito + ' ya en la cotización)'"></span>
+                                    </span>
+                                </template>
+                                <template x-if="actual && actual.stock <= 0">
+                                    <span class="font-semibold text-red-600">Stock agotado</span>
+                                </template>
                             </p>
                             <p class="text-xs text-slate-400" x-show="!actual">No hay productos que coincidan.</p>
 
-                            <button type="button" @click="agregar()" :disabled="!actual"
+                            <button type="button" @click="agregar()" :disabled="!actual || disponible < 1 || excede"
                                 class="shrink-0 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">
                                 + Agregar producto
                             </button>
                         </div>
+                        <p x-show="actual && excede" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                            x-text="disponible > 0
+                                ? 'No se dispone del stock: solo puedes agregar ' + disponible + ' unidad(es) más de ' + actual.nombre + '.'
+                                : (actual && actual.stock > 0 ? 'Ya agregaste todo el stock disponible de ' + actual.nombre + '.' : 'Stock agotado: no se puede cotizar ' + (actual ? actual.nombre : '') + '.')"></p>
                         <p class="text-[11px] text-slate-400">Precios unitarios sin IGV. El impuesto se agrega solo en el resumen.</p>
                     </section>
 
@@ -144,6 +174,7 @@
                                     <tr>
                                         <th class="py-2">Producto</th>
                                         <th class="py-2 text-right">Cant.</th>
+                                        <th class="py-2 text-right">Disponible</th>
                                         <th class="py-2 text-right">P. unitario</th>
                                         <th class="py-2 text-right">Subtotal</th>
                                         <th></th>
@@ -151,9 +182,14 @@
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
                                     <template x-for="(it, i) in items" :key="it.producto_id">
-                                        <tr>
-                                            <td class="py-2 font-medium text-slate-800" x-text="it.nombre"></td>
-                                            <td class="py-2 text-right" x-text="it.cantidad"></td>
+                                        <tr :class="it.cantidad > it.stock ? 'bg-red-50' : ''">
+                                            <td class="py-2 font-medium text-slate-800">
+                                                <span x-text="it.nombre"></span>
+                                                <span x-show="it.cantidad > it.stock" class="block text-xs font-semibold text-red-600"
+                                                    x-text="it.stock > 0 ? 'No se dispone del stock (' + it.stock + ' disponibles)' : 'Stock agotado'"></span>
+                                            </td>
+                                            <td class="py-2 text-right" :class="it.cantidad > it.stock ? 'font-semibold text-red-600' : ''" x-text="it.cantidad"></td>
+                                            <td class="py-2 text-right text-slate-500" x-text="it.stock"></td>
                                             <td class="py-2 text-right" x-text="'S/ ' + it.precio.toFixed(2)"></td>
                                             <td class="py-2 text-right" x-text="'S/ ' + (it.precio * it.cantidad).toFixed(2)"></td>
                                             <td class="py-2 text-right">
@@ -186,7 +222,10 @@
                     <p class="text-[11px] text-slate-400">IGV: 18 % sobre el subtotal de productos.</p>
 
                     <div class="space-y-2">
-                        <button type="submit" :disabled="items.length === 0"
+                        <p x-show="hayFaltantes" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                            Hay productos que superan el stock disponible. Quítalos o ajusta la cotización para poder guardarla.
+                        </p>
+                        <button type="submit" :disabled="items.length === 0 || hayFaltantes"
                             class="w-full rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40">
                             {{ $cotizacion ? 'Guardar cambios' : 'Guardar cotización' }}
                         </button>
@@ -229,10 +268,29 @@
                     return this.productos.find(p => p.id == this.seleccionado) || null;
                 },
 
+                // Unidades de este producto que ya están en la cotización.
+                get enCarrito() {
+                    const ya = this.actual ? this.items.find(i => i.producto_id === this.actual.id) : null;
+                    return ya ? ya.cantidad : 0;
+                },
+
+                // Lo que todavía se puede agregar del producto seleccionado.
+                get disponible() {
+                    return this.actual ? Math.max(this.actual.stock - this.enCarrito, 0) : 0;
+                },
+
+                get excede() {
+                    return !!this.actual && ((parseInt(this.cantidad) || 0) > this.disponible || this.disponible < 1);
+                },
+
+                get hayFaltantes() {
+                    return this.items.some(i => i.cantidad > i.stock);
+                },
+
                 agregar() {
                     const p = this.actual;
                     const cant = parseInt(this.cantidad) || 0;
-                    if (!p || cant < 1) return;
+                    if (!p || cant < 1 || cant > this.disponible) return;
 
                     const ya = this.items.find(i => i.producto_id === p.id);
                     if (ya) {
@@ -243,6 +301,7 @@
                             nombre: p.nombre,
                             precio: parseFloat(p.precioventa),
                             cantidad: cant,
+                            stock: p.stock,
                         });
                     }
                     this.cantidad = 1;

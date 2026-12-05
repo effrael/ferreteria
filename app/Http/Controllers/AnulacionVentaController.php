@@ -70,8 +70,8 @@ class AnulacionVentaController extends Controller
      */
     public function index(Request $request): View
     {
-        $filtros = ['pendiente' => 'Pendientes', 'aprobada' => 'Aprobadas', 'rechazada' => 'Rechazadas', 'todas' => 'Todas'];
-        $filtro = array_key_exists($request->input('estado'), $filtros) ? $request->input('estado') : 'pendiente';
+        $filtros = ['todas' => 'Todas', 'pendiente' => 'Pendientes', 'aprobada' => 'Aprobadas', 'rechazada' => 'Rechazadas'];
+        $filtro = array_key_exists($request->input('estado'), $filtros) ? $request->input('estado') : 'todas';
 
         $solicitudes = AnulacionVenta::with(['venta:id,numero,total,cliente_nombre,cliente_id,created_at', 'venta.cliente:id,name', 'solicitante:id,name'])
             ->when($filtro !== 'todas', fn ($q) => $q->where('estado', $filtro))
@@ -89,7 +89,7 @@ class AnulacionVentaController extends Controller
      */
     public function show(AnulacionVenta $anulacion): View
     {
-        $anulacion->load(['venta.detalles.producto:id,nombre,stock', 'venta.cliente:id,name', 'venta.vendedor:id,name', 'venta.metodoPago:id,nombre', 'solicitante:id,name', 'atendidoPor:id,name']);
+        $anulacion->load(['venta.detalles.producto:id,nombre,stock', 'venta.cliente:id,name', 'venta.vendedor:id,name','solicitante:id,name', 'atendidoPor:id,name']);
 
         return view('admin.anulaciones.show', compact('anulacion'));
     }

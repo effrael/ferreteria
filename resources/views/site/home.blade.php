@@ -334,9 +334,8 @@
     </section>
 
     {{-- ===================================================== --}}
-    {{-- 5. PLANES (mismos datos que la página Precios)        --}}
-    {{-- ===================================================== --}}
-    <section id="planes" class="scroll-mt-24 bg-surface py-20 sm:py-24" x-data="{ anual: false }">
+    {{-- 5. PLANES (mismos datos que la página Precios)  
+        <section id="planes" class="scroll-mt-24 bg-surface py-20 sm:py-24" x-data="{ anual: false }">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <h2 class="text-4xl font-extrabold leading-[1.05] tracking-tight text-slate-950 sm:text-5xl">Planes claros, sin sorpresas<br class="hidden sm:block"> ni contratos forzados.</h2>
@@ -413,7 +412,9 @@
                 </a>
             </div>
         </div>
-    </section>
+    </section>      --}}
+    {{-- ===================================================== --}}
+
 
     {{-- ===================================================== --}}
     {{-- 6. LLAMADA FINAL                                      --}}

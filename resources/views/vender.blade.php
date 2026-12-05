@@ -54,8 +54,10 @@
                 const faltan = [];
 
                 if (this.tipoComprobante === 'boleta') {
-                    if (!/^\d{8}$/.test(documento)) {
-                        faltan.push(documento === '' ? 'el DNI' : `un DNI de 8 dígitos (tiene ${documento.length})`);
+                    if (!/^(\d{8}|\d{11})$/.test(documento)) {
+                        faltan.push(documento === ''
+                            ? 'el DNI o RUC'
+                            : `un DNI de 8 dígitos o un RUC de 11 (tiene ${documento.length})`);
                     }
                     if (this.clienteNombre.trim() === '') faltan.push('el nombre del cliente');
                 } else {

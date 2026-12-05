@@ -26,7 +26,7 @@ class VentasController extends Controller
         $periodo = isset($periodos[$periodo]) ? $periodo : 'todos';
         $buscar = trim((string) $request->input('buscar'));
 
-        $query = Ventas::with(['cliente:id,name', 'vendedor:id,name', 'metodoPago:id,nombre'])
+        $query = Ventas::with(['cliente:id,name', 'vendedor:id,name'])
             ->when($periodo === 'diario', fn ($q) => $q->whereDate('created_at', today()))
             ->when($periodo === 'semanal', fn ($q) => $q->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]))
             ->when($periodo === 'mensual', fn ($q) => $q->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]))
@@ -43,14 +43,14 @@ class VentasController extends Controller
         // Total del periodo: solo ventas válidas (no anuladas).
         $totalPeriodo = (clone $query)->where('estado', true)->sum('total');
 
-        $ventas = $query->latest()->paginate(15)->withQueryString();
+        $ventas = $query->latest()->paginate(10)->withQueryString();
 
         return view('admin.ventas.index', compact('ventas', 'periodos', 'periodo', 'buscar', 'totalPeriodo'));
     }
 
     public function show(Ventas $venta): View
     {
-        $venta->load(['detalles.producto', 'metodoPago', 'cliente', 'cotizacion', 'anulaciones.solicitante:id,name', 'anulaciones.atendidoPor:id,name']);
+        $venta->load(['detalles.producto', 'cliente', 'cotizacion', 'anulaciones.solicitante:id,name', 'anulaciones.atendidoPor:id,name']);
 
         return view('admin.ventas.show', [
             'venta' => $venta,
@@ -98,7 +98,7 @@ class VentasController extends Controller
                 'string',
                 'max:11',
                 ...match ($request->input('tipo_comprobante')) {
-                    'boleta' => ['regex:/^\d{8}$/'],
+                    'boleta' => ['regex:/^(\d{8}|\d{11})$/'],
                     'factura' => ['regex:/^\d{11}$/'],
                     default => [],
                 },
@@ -119,7 +119,7 @@ class VentasController extends Controller
             'cliente_id.exists' => 'El cliente seleccionado no está disponible.',
             'items.required' => 'No hay productos en la venta.',
             'cliente_documento.required' => 'Ingresa el documento del cliente para emitir el comprobante.',
-            'cliente_documento.regex' => 'El documento debe tener 8 dígitos para boleta o 11 para factura.',
+            'cliente_documento.regex' => 'La boleta necesita un DNI de 8 dígitos o un RUC de 11; la factura, un RUC de 11 dígitos.',
             'cliente_nombre.required' => 'Ingresa el nombre o razón social del cliente.',
             'cliente_direccion.required' => 'Ingresa la dirección del cliente para emitir la factura.',
         ]);
@@ -200,7 +200,7 @@ class VentasController extends Controller
             return $venta;
         });
 
-        $venta->load(['detalles.producto', 'metodoPago', 'cliente', 'cotizacion']);
+        $venta->load(['detalles.producto', 'cliente', 'cotizacion']);
 
         return response()->json([
             'mensaje' => "Venta {$venta->numero} registrada por S/ {$venta->total}.",
@@ -241,7 +241,7 @@ class VentasController extends Controller
             'envio' => $venta->envio,
             'igv' => $venta->igv,
             'total' => $venta->total,
-            'metodo_pago' => $venta->metodoPago?->nombre ?? $venta->metodo_pago ?? '—',
+            'metodo_pago' => $venta->metodo_pago ?? '—',
             'numero_operacion' => $venta->numero_operacion,
             'banco_destino' => $venta->banco_destino,
             'titular_pago' => $venta->titular_pago,
@@ -251,7 +251,7 @@ class VentasController extends Controller
     }
 
     /**
-     * Correlativo del comprobante: V-0000001, V-0000002, ...
+     * Correlativo del comprobante: V-00000001, V-00000002, ...
      * Se llama dentro de la transacción del store().
      */
     private function siguienteNumero(): string

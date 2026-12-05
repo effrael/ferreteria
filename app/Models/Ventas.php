@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'cliente_id',
     'cotizacion_id',   // módulo cotizaciones
     'metodo_pago',     // módulo cotizaciones: nombre del método (texto)
-    'metodo_pago_id',  // punto de venta: FK a metodos_pagos
     'numero_operacion',
     'banco_destino',
     'comprobante_pago',
@@ -84,11 +83,6 @@ class Ventas extends Model
     public function cotizacion(): BelongsTo
     {
         return $this->belongsTo(Cotizacion::class, 'cotizacion_id');
-    }
-
-    public function metodoPago(): BelongsTo
-    {
-        return $this->belongsTo(MetodosPago::class, 'metodo_pago_id');
     }
 
     /** Solicitudes de anulación de esta venta (la más reciente primero). */

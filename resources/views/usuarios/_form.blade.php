@@ -1,4 +1,4 @@
-<div x-data="{ role: '{{ old('role', $user->role ?? 'cliente') }}' }" class="space-y-5">
+<div x-data="{ role: @js((string) old('role', $user->role ?? 'cliente')) }" class="space-y-5">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <!-- Nombre -->
         <div class="sm:col-span-2">
@@ -43,6 +43,38 @@
             @error('role')
                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
             @enderror
+        </div>
+
+        <!-- Documento y Dirección (solo si rol = cliente) -->
+        <div x-show="role === 'cliente'" x-transition class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label for="documento" class="block text-xs font-semibold tracking-wider text-slate-600 uppercase mb-1.5">
+                    DNI / RUC
+                </label>
+                <input type="text" id="documento" name="documento" value="{{ old('documento', $user->documento ?? '') }}"
+                    :disabled="role !== 'cliente'"
+                    inputmode="numeric" maxlength="11" pattern="\d{8}|\d{11}"
+                    title="DNI de 8 dígitos o RUC de 11 dígitos"
+                    placeholder="8 dígitos (DNI) u 11 (RUC)"
+                    class="block w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-700 placeholder-slate-400 shadow-2xs focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                @error('documento')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="direccion" class="block text-xs font-semibold tracking-wider text-slate-600 uppercase mb-1.5">
+                    Dirección
+                </label>
+                <input type="text" id="direccion" name="direccion" value="{{ old('direccion', $user->direccion ?? '') }}"
+                    :disabled="role !== 'cliente'"
+                    maxlength="255"
+                    placeholder="Ej. Av. Los Álamos 123"
+                    class="block w-full rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-700 placeholder-slate-400 shadow-2xs focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] focus:outline-none">
+                @error('direccion')
+                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                @enderror
+            </div>
         </div>
 
         <!-- Contraseña y Repetir contraseña (solo si rol != cliente) -->

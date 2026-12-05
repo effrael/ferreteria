@@ -39,8 +39,7 @@ it('registra la venta por el total sin pedir método de pago', function () {
 
     $response->assertCreated()->assertJsonPath('venta.total', '11.80');
     $venta = Ventas::query()->firstOrFail();
-    expect($venta->metodo_pago_id)->toBeNull()
-        ->and($venta->total)->toBe('11.80')
+    expect($venta->total)->toBe('11.80')
         ->and($venta->cliente_nombre)->toBe('Público general')
         ->and($producto->fresh()->stock)->toBe(4);
 });
@@ -83,7 +82,7 @@ it('guarda los datos de boleta y muestra el comprobante', function () {
     ]);
 
     $response->assertCreated()
-        ->assertJsonPath('venta.numero', 'V-0000001')
+        ->assertJsonPath('venta.numero', 'V-00000001')
         ->assertJsonPath('venta.tipo_comprobante', 'Boleta')
         ->assertJsonPath('venta.cliente_documento', '12345678')
         ->assertJsonPath('venta.cliente_nombre', 'María Pérez')
@@ -177,4 +176,24 @@ it('restringe el registro rápido de clientes a personal de ventas', function ()
         ->assertForbidden();
 
     $this->assertDatabaseCount('users', 1);
+});
+
+it('acepta boleta con DNI de 8 dígitos o con RUC de 11, y rechaza otros largos', function () {
+    $vendedor = \App\Models\User::factory()->create(['role' => 'vendedor', 'estado' => true]);
+    $producto = \App\Models\Producto::create([
+        'nombre' => 'Cinta aislante', 'codigo' => 'CIN-001', 'precioventa' => 5, 'preciocompra' => 3, 'stock' => 10,
+        'categoria_id' => \App\Models\Categoria::create(['nombre' => 'Eléctricos'])->id,
+        'marca_id' => \App\Models\Marca::create(['nombre' => '3M'])->id,
+        'unidad_id' => \App\Models\UnidadMedida::create(['nombre' => 'Unidad'])->id,
+    ]);
+    $venta = fn (string $documento) => $this->actingAs($vendedor)->postJson(route('admin.ventas.store'), [
+        'tipo_comprobante' => 'boleta',
+        'cliente_documento' => $documento,
+        'cliente_nombre' => 'Cliente de prueba',
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+    ]);
+
+    $venta('70934108')->assertCreated();
+    $venta('20604567891')->assertCreated();
+    $venta('123456789')->assertUnprocessable()->assertJsonValidationErrors('cliente_documento');
 });

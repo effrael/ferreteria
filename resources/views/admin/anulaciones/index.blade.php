@@ -16,7 +16,7 @@
             {{-- Filtro por estado --}}
             <div class="flex items-center gap-2 overflow-x-auto pb-1">
                 @foreach ($filtros as $clave => $etiqueta)
-                    <a href="{{ route('admin.anulaciones.index', $clave === 'pendiente' ? [] : ['estado' => $clave]) }}"
+                    <a href="{{ route('admin.anulaciones.index', $clave === 'todas' ? [] : ['estado' => $clave]) }}"
                         @class([
                             'shrink-0 rounded-full border px-4 py-1.5 text-xs transition',
                             'bg-primary/10 border-primary/30 text-primary font-semibold' => $filtro === $clave,
@@ -65,7 +65,11 @@
                             @empty
                                 <tr>
                                     <td colspan="8" class="px-6 py-16 text-center text-sm text-slate-400">
-                                        {{ $filtro === 'pendiente' ? 'No hay solicitudes pendientes.' : 'No hay solicitudes en este estado.' }}
+                                        {{ match ($filtro) {
+                                            'todas' => 'Todavía no hay solicitudes de anulación.',
+                                            'pendiente' => 'No hay solicitudes pendientes.',
+                                            default => 'No hay solicitudes en este estado.',
+                                        } }}
                                     </td>
                                 </tr>
                             @endforelse

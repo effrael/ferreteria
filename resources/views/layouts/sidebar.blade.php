@@ -30,12 +30,10 @@
                     'label' => 'Negocios',
                     'route' => 'admin.negocios.index',
                     'active' => request()->routeIs('admin.negocios.*'),
-                    'roles' => ['superadmin'],
-                    // Ícono: edificio (negocios registrados)
-                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />',
+                    'roles' => ['superadmin'], // Solo el superadmin gestiona los negocios
+                    // Ícono: edificio (negocios / tiendas)
+                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z" />',
                 ],
-
-
                 [
                     'label' => 'Vender',
                     'route' => 'admin.vender.index',
@@ -44,7 +42,7 @@
                     // Ícono: carrito de compras (punto de venta)
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />',
                 ],
-                [
+     [
                     'label' => 'Ventas',
                     'route' => 'admin.ventas.index', // <-- Ruta actualizada
                     'active' => request()->routeIs('admin.ventas.*'), // <-- Comodín actualizado
@@ -67,7 +65,7 @@
                     'active' => request()->routeIs('admin.cotizaciones.*'),
                     'roles' => ['administrador', 'vendedor'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />',
-                ],
+                ], 
                 [
                     'label' => 'Inventario',
                     'route' => 'admin.inventario.index', // <-- Ruta actualizada
@@ -82,27 +80,39 @@
                     'roles' => ['administrador', 'almacenero'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />',
                 ],
-                [
+
+                  [
                     'label' => 'Unidades de medida',
                     'route' => 'admin.unidades.index',
                     'active' => request()->routeIs('admin.unidades.*'),
                     'roles' => ['administrador', 'almacenero'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15M7.5 19.5h9m-12-3h15M6 16.5l3-3m3 3l3-3m3 3l3-3" />',
                 ],
-                [
+                 [
                     'label' => 'Proveedores',
                     'route' => 'admin.proveedores.index',
                     'active' => request()->routeIs('admin.proveedores.*'),
                     'roles' => ['administrador', 'almacenero'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />',
                 ],
+            
+               
+              
+        
                 [
-                    // Una sola pantalla con pestañas Clientes / Personal (tabla users, por rol).
-                    'label' => 'Clientes y personal',
-                    'route' => 'admin.usuarios.index',
-                    'active' => request()->routeIs('admin.usuarios.*'),
-                    'roles' => ['administrador'],
+                    'label' => 'Clientes',
+                    'route' => 'admin.usuarios.index', // clientes = usuarios (tabla users, por rol)
+                    'active' => request()->routeIs('admin.usuarios.*') && request('tipo') !== 'personal',
+                    'roles' => ['administrador', 'vendedor'],
                     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />',
+                ], 
+                [
+                    'label' => 'Personal',
+                    'url' => route('admin.usuarios.index', ['tipo' => 'personal']),
+                    'route' => 'admin.usuarios.index',
+                    'active' => request()->routeIs('admin.usuarios.*') && request('tipo') === 'personal',
+                    'roles' => ['administrador'],
+                    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />',
                 ],
             ];
         @endphp
@@ -110,7 +120,7 @@
         @foreach ($navItems as $item)
             @if (in_array($userRole, $item['roles']))
                 <a href="{{ $item['url'] ?? ($item['route'] === '#' ? '#' : route($item['route'])) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                                          {{ $item['active']
+                                  {{ $item['active']
                     ? 'bg-[var(--color-primary)] text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                     <svg class="w-5 h-5 shrink-0 {{ $item['active'] ? 'text-white' : 'text-slate-400' }}" fill="none"
@@ -118,9 +128,8 @@
                         {!! $item['icon'] !!}
                     </svg>
                     <span>{{ $item['label'] }}</span>
-                    @if (!empty($item['badge']))
-                        <span
-                            class="ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold {{ $item['active'] ? 'bg-white text-[var(--color-primary)]' : 'bg-amber-500 text-white' }}">{{ $item['badge'] }}</span>
+                    @if (! empty($item['badge']))
+                        <span class="ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold {{ $item['active'] ? 'bg-white text-[var(--color-primary)]' : 'bg-amber-500 text-white' }}">{{ $item['badge'] }}</span>
                     @endif
                 </a>
             @endif

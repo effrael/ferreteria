@@ -77,7 +77,7 @@ class ProductoController extends Controller
     private function validar(Request $request, ?Producto $producto = null): array
     {
         return $request->validate([
-            'nombre' => ['required', 'string', 'max:150', Rule::unique('productos', 'nombre')->where('negocio_id', Negocio::actualId())->ignore($producto)],
+            'nombre' => ['required', 'string', 'max:100', Rule::unique('productos', 'nombre')->where('negocio_id', Negocio::actualId())->ignore($producto)],
             'codigo' => ['nullable', 'string', 'max:50', Rule::unique('productos', 'codigo')->where('negocio_id', Negocio::actualId())->ignore($producto)],
             'marca_id' => ['nullable', Rule::exists('marcas', 'id')->where('negocio_id', Negocio::actualId())],
             'categoria_id' => ['required', Rule::exists('categorias', 'id')->where('negocio_id', Negocio::actualId())],

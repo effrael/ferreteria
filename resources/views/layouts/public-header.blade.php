@@ -1,10 +1,10 @@
 {{-- Cabecera del sitio público (Home + páginas informativas). --}}
-{{-- La cabecera del panel autenticado es layouts/header.blade.php, no esta. --}}
+{{-- La cabecera del panel autenticado es layouts/header.blade.php, no esta.         ['label' => 'Precios', 'url' => route('precios'), 'activo' => request()->routeIs('precios')],--}}
 
 @php
     $enlaces = [
         ['label' => 'Funciones', 'url' => route('home') . '#modulos', 'activo' => false],
-        ['label' => 'Precios', 'url' => route('precios'), 'activo' => request()->routeIs('precios')],
+
         ['label' => 'Nosotros', 'url' => route('nosotros'), 'activo' => request()->routeIs('nosotros')],
     ];
 

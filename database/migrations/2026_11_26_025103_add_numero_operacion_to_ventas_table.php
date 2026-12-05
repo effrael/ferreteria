@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('ventas', function (Blueprint $table) {
-            $table->string('numero_operacion', 100)->nullable()->after('metodo_pago_id');
+            $table->string('numero_operacion', 100)->nullable()->after('cliente_id');
         });
     }
 

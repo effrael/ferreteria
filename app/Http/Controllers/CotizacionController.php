@@ -95,6 +95,7 @@ class CotizacionController extends Controller
             'nombre' => $d->producto?->nombre ?? 'Producto',
             'precio' => (float) ($d->producto?->precioventa ?? $d->precio),
             'cantidad' => $d->cantidad,
+            'stock' => (int) ($d->producto?->stock ?? 0),
         ])->values();
 
         return view('cotizaciones.create', $this->datosFormulario() + [
@@ -157,7 +158,8 @@ class CotizacionController extends Controller
 
     private function datosFormulario(): array
     {
-        // Una cotización no reserva stock, así que se puede cotizar cualquier producto activo.
+        // Una cotización no reserva stock, pero no puede pedir más de lo disponible:
+        // se envía el stock para que el formulario lo limite (y el servidor lo vuelve a validar).
         $productos = Producto::with('unidadmedida')
             ->where('estado', true)
             ->orderBy('nombre')
@@ -230,6 +232,15 @@ class CotizacionController extends Controller
             if (! $producto->estado) {
                 throw ValidationException::withMessages([
                     'items' => "El producto {$producto->nombre} está inactivo.",
+                ]);
+            }
+
+            // Solo se cotiza lo que se puede vender: la cantidad no puede superar el stock actual.
+            if ($cantidad > $producto->stock) {
+                throw ValidationException::withMessages([
+                    'items' => $producto->stock > 0
+                        ? "Stock insuficiente de {$producto->nombre}: pediste {$cantidad} y solo hay {$producto->stock} disponibles."
+                        : "El producto {$producto->nombre} tiene el stock agotado.",
                 ]);
             }
 

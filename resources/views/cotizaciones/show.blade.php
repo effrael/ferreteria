@@ -7,6 +7,32 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
             @include('cotizaciones._alertas')
 
+            @php
+                // Solo importa mientras siga siendo una cotización (aún no se convirtió en venta).
+                $revisarStock = $cotizacion->esEditable();
+                $sinStock = $revisarStock
+                    ? $cotizacion->detalles->filter(fn ($d) => $d->cantidad > (int) ($d->producto->stock ?? 0))
+                    : collect();
+            @endphp
+
+            @if ($sinStock->isNotEmpty())
+                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <p class="font-semibold">No hay stock suficiente para atender esta cotización:</p>
+                    <ul class="mt-1 list-disc pl-5 space-y-0.5">
+                        @foreach ($sinStock as $d)
+                            <li>
+                                {{ $d->producto->nombre }}:
+                                @if ((int) $d->producto->stock <= 0)
+                                    stock agotado.
+                                @else
+                                    se cotizaron {{ $d->cantidad }} y solo hay {{ $d->producto->stock }} disponibles.
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -32,16 +58,31 @@
                             <th class="px-3 py-2">Código</th>
                             <th class="px-3 py-2">Producto</th>
                             <th class="px-3 py-2 text-right">Cant.</th>
+                            @if ($revisarStock)
+                                <th class="px-3 py-2">Stock</th>
+                            @endif
                             <th class="px-3 py-2 text-right">P. unitario</th>
                             <th class="px-3 py-2 text-right">Subtotal</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($cotizacion->detalles as $d)
-                            <tr>
-                                <td class="px-3 py-2 text-slate-500">{{ $d->producto->codigo }}</td>
+                            @php $stock = (int) ($d->producto->stock ?? 0); $falta = $revisarStock && $d->cantidad > $stock; @endphp
+                            <tr @class(['bg-red-50' => $falta])>
+                                <td class="px-3 py-2 text-slate-500">{{ $d->producto->codigo ?? '-' }}</td>
                                 <td class="px-3 py-2 font-medium text-slate-800">{{ $d->producto->nombre }}</td>
-                                <td class="px-3 py-2 text-right">{{ $d->cantidad }}</td>
+                                <td @class(['px-3 py-2 text-right', 'font-semibold text-red-600' => $falta])>{{ $d->cantidad }}</td>
+                                @if ($revisarStock)
+                                    <td class="px-3 py-2">
+                                        @if ($stock <= 0)
+                                            <span class="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">Stock agotado</span>
+                                        @elseif ($falta)
+                                            <span class="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">No se dispone del stock ({{ $stock }} disponibles)</span>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Disponible ({{ $stock }})</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td class="px-3 py-2 text-right">S/ {{ number_format($d->precio, 2) }}</td>
                                 <td class="px-3 py-2 text-right">S/ {{ number_format($d->subtotal, 2) }}</td>
                             </tr>

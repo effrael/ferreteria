@@ -137,7 +137,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($productos as $producto)
-                                <tr x-show="search === '' || '{{ strtolower($producto->nombre . ' ' . $producto->codigo . ' ' . ($producto->marca->nombre ?? '')) }}'.includes(search.toLowerCase())"
+                                <tr x-show="search === '' || @js(mb_strtolower($producto->nombre . ' ' . $producto->codigo . ' ' . ($producto->marca->nombre ?? ''))).includes(search.toLowerCase())"
                                     class="odd:bg-slate-50/70 even:bg-white hover:bg-slate-100/70 transition-colors">
                                     <td class="whitespace-nowrap py-3.5 pl-6 pr-3 text-[13px] text-slate-700">
                                         {{ $producto->codigo ?? '-' }}
@@ -276,7 +276,7 @@
                 </div>
 
                 <!-- Marca con creación rápida -->
-                <div x-data="{ nuevaMarca: false, nombreMarca: '', selectedMarca: '{{ old('marca_id') }}' }">
+                <div x-data="{ nuevaMarca: false, nombreMarca: '', selectedMarca: @js((string) old('marca_id')) }">
                     <label class="block text-sm font-medium text-slate-700 mb-1">Marca</label>
                     <div class="flex items-center gap-2">
                         <select name="marca_id" x-model="selectedMarca"
@@ -304,7 +304,7 @@
                 </div>
 
                 <!-- Categoría con creación rápida -->
-                <div x-data="{ nuevaCat: false, nombreCat: '', selectedCat: '{{ old('categoria_id') }}' }">
+                <div x-data="{ nuevaCat: false, nombreCat: '', selectedCat: @js((string) old('categoria_id')) }">
                     <label class="block text-sm font-medium text-slate-700 mb-1">
                         Categoría <span class="text-red-500">*</span>
                     </label>
@@ -334,7 +334,7 @@
                 </div>
 
                 <!-- Unidad de medida con creación rápida -->
-                <div x-data="{ nuevaUnidad: false, nombreUnidad: '', selectedUnidad: '{{ old('unidad_id') }}' }">
+                <div x-data="{ nuevaUnidad: false, nombreUnidad: '', selectedUnidad: @js((string) old('unidad_id')) }">
                     <label class="block text-sm font-medium text-slate-700 mb-1">Unidad de medida</label>
                     <div class="flex items-center gap-2">
                         <select name="unidad_id" x-model="selectedUnidad"
