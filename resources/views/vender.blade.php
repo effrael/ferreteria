@@ -33,6 +33,61 @@
             clienteGuardando: false,
             comprobante: null,
             comprobanteAbierto: false,
+            // Venta que viene de una cotización (null = venta normal).
+            cotizacion: {{ Js::from($desdeCotizacion) }},
+            avisosCotizacion: [],
+
+            init() {
+                if (this.cotizacion) this.cargarCotizacion();
+            },
+
+            // Pasa los productos y el cliente de la cotización al carrito.
+            cargarCotizacion() {
+                const c = this.cotizacion;
+
+                c.items.forEach(item => {
+                    const prod = this.productos.find(p => p.id === item.producto_id);
+                    if (!prod) {
+                        this.avisosCotizacion.push('Un producto de la cotización ya no está disponible (inactivo).');
+                        return;
+                    }
+                    const cantidad = Math.min(item.cantidad, prod.stock);
+                    if (cantidad < item.cantidad) {
+                        this.avisosCotizacion.push(prod.stock > 0
+                            ? `${prod.nombre}: se cotizaron ${item.cantidad} y solo hay ${prod.stock} disponibles.`
+                            : `${prod.nombre}: stock agotado, no se agregó.`);
+                    }
+                    if (cantidad > 0) {
+                        this.carrito.push({
+                            id: prod.id,
+                            nombre: prod.nombre,
+                            precio: parseFloat(prod.precioventa),
+                            stock: prod.stock,
+                            unidad: prod.unidadmedida ? prod.unidadmedida.nombre : 'UND',
+                            imagen: prod.imagen,
+                            cantidad: cantidad,
+                        });
+                    }
+                });
+
+                if (c.precios_cambiaron) {
+                    this.avisosCotizacion.push('Algunos precios cambiaron desde la cotización: se cobra el precio actual.');
+                }
+
+                // Cliente: si está registrado (mismo documento) se selecciona; si no, se copian sus datos.
+                const registrado = c.cliente_documento
+                    ? this.clientes.find(cl => cl.documento === c.cliente_documento)
+                    : null;
+                if (registrado) {
+                    this.seleccionarCliente(registrado);
+                } else {
+                    this.clienteNombre = c.cliente_nombre;
+                    this.clienteDocumento = c.cliente_documento;
+                }
+                this.busquedaCliente = registrado ? registrado.name : c.cliente_nombre;
+                if (c.cliente_documento.length === 11) this.tipoComprobante = 'factura';
+                else if (c.cliente_documento.length === 8) this.tipoComprobante = 'boleta';
+            },
 
             get clientesFiltrados() {
                 const busqueda = this.busquedaCliente.trim().toLowerCase();
@@ -136,6 +191,12 @@
             },
 
             nuevaVenta() {
+                // La cotización ya se convirtió en venta: la siguiente es una venta normal.
+                if (this.cotizacion) {
+                    this.cotizacion = null;
+                    this.avisosCotizacion = [];
+                    history.replaceState(null, '', '{{ route('admin.vender.index') }}');
+                }
                 this.search = '';
                 this.categoriaActiva = 'todos';
                 this.carrito = [];
@@ -242,6 +303,7 @@
                     Object.entries(campos).forEach(([campo, valor]) => {
                         if (valor !== '') formulario.append(campo, String(valor));
                     });
+                    if (this.cotizacion) formulario.append('cotizacion_id', this.cotizacion.id);
                     this.carrito.forEach((item, index) => {
                         formulario.append(`items[${index}][producto_id]`, item.id);
                         formulario.append(`items[${index}][cantidad]`, item.cantidad);

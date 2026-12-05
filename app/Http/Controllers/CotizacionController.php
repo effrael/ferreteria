@@ -76,7 +76,7 @@ class CotizacionController extends Controller
 
     public function show(Cotizacion $cotizacion): View
     {
-        $cotizacion->load(['detalles.producto', 'vendedor']);
+        $cotizacion->load(['detalles.producto', 'vendedor', 'venta']);
 
         return view('cotizaciones.show', compact('cotizacion'));
     }

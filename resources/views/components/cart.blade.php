@@ -23,6 +23,21 @@
         </button>
     </div>
 
+    <!-- Venta que viene de una cotización -->
+    <template x-if="cotizacion">
+        <div class="mx-4 mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+            <p class="font-semibold">
+                Venta desde la cotización <span x-text="cotizacion.codigo"></span>
+            </p>
+            <p class="text-sky-700">Revisa los productos y el comprobante, y luego cobra.</p>
+            <ul x-show="avisosCotizacion.length > 0" class="mt-1.5 list-disc pl-4 font-medium text-red-700">
+                <template x-for="aviso in avisosCotizacion" :key="aviso">
+                    <li x-text="aviso"></li>
+                </template>
+            </ul>
+        </div>
+    </template>
+
     <!-- Listado de productos del carrito -->
     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
 

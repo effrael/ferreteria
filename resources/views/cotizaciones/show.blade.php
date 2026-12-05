@@ -115,6 +115,28 @@
                 @endif
                 <a href="{{ route('admin.cotizaciones.imprimir', $cotizacion) }}" target="_blank"
                     class="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Imprimir / Descargar PDF</a>
+
+                @if ($cotizacion->esEditable())
+                    @if ($sinStock->isEmpty())
+                        <a href="{{ route('admin.vender.index', ['cotizacion' => $cotizacion->id]) }}"
+                            class="ml-auto inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272" />
+                            </svg>
+                            Registrar venta
+                        </a>
+                    @else
+                        <span class="ml-auto inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-500"
+                            title="Hay productos sin stock suficiente. Edita la cotización para poder venderla.">
+                            Registrar venta (sin stock suficiente)
+                        </span>
+                    @endif
+                @elseif ($cotizacion->venta)
+                    <a href="{{ route('admin.ventas.show', $cotizacion->venta) }}"
+                        class="ml-auto rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        Ver venta {{ $cotizacion->venta->numero }}
+                    </a>
+                @endif
             </div>
         </div>
     </div>

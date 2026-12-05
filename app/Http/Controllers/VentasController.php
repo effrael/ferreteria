@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Negocio;
 use App\Models\Categoria;
+use App\Models\Cotizacion;
 use App\Models\Producto;
 use App\Models\User;
 use App\Models\Ventas;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -60,9 +62,37 @@ class VentasController extends Controller
 
     /**
      * Punto de venta: la pantalla donde se registra la venta.
+     * Con ?cotizacion={id} abre el carrito ya cargado con los productos y el cliente de esa cotización.
      */
-    public function vender(): View
+    public function vender(Request $request): View|RedirectResponse
     {
+        $desdeCotizacion = null;
+
+        if ($request->filled('cotizacion')) {
+            // El scope del negocio hace que una cotización de otro negocio "no exista" (404).
+            $cotizacion = Cotizacion::with('detalles.producto')->findOrFail($request->integer('cotizacion'));
+
+            if (! $cotizacion->esEditable()) {
+                return redirect()->route('admin.cotizaciones.show', $cotizacion)
+                    ->withErrors(['cotizacion' => "La cotización {$cotizacion->codigo} ya se convirtió en venta."]);
+            }
+
+            $desdeCotizacion = [
+                'id' => $cotizacion->id,
+                'codigo' => $cotizacion->codigo,
+                'cliente_nombre' => $cotizacion->cliente_nombre === 'Público general' ? '' : (string) $cotizacion->cliente_nombre,
+                'cliente_documento' => (string) $cotizacion->cliente_documento,
+                'items' => $cotizacion->detalles->map(fn ($d) => [
+                    'producto_id' => $d->producto_id,
+                    'cantidad' => $d->cantidad,
+                ])->values(),
+                // Las ventas cobran el precio actual: se avisa si cambió desde que se cotizó.
+                'precios_cambiaron' => $cotizacion->detalles->contains(
+                    fn ($d) => $d->producto && bccomp((string) $d->precio, (string) $d->producto->precioventa, 2) !== 0
+                ),
+            ];
+        }
+
         $productos = Producto::with('unidadmedida')
             ->where('estado', true)
             ->orderBy('nombre')
@@ -76,7 +106,7 @@ class VentasController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'documento', 'direccion']);
 
-        return view('vender', compact('productos', 'categorias', 'clientes'));
+        return view('vender', compact('productos', 'categorias', 'clientes', 'desdeCotizacion'));
     }
 
     public function store(Request $request): JsonResponse
@@ -92,6 +122,8 @@ class VentasController extends Controller
                 Rule::exists('users', 'id')->where('role', 'cliente')->where('estado', true)->where('negocio_id', Negocio::actualId()),
             ],
             'tipo_comprobante' => ['required', Rule::in(['nota_venta', 'boleta', 'factura'])],
+            // Opcional: la venta viene de una cotización (se marca como convertida en venta).
+            'cotizacion_id' => ['nullable', 'integer', Rule::exists('cotizaciones', 'id')->where('negocio_id', Negocio::actualId())],
             'cliente_documento' => [
                 Rule::requiredIf(in_array($request->input('tipo_comprobante'), ['boleta', 'factura'], true)),
                 'nullable',
@@ -133,6 +165,17 @@ class VentasController extends Controller
         }
 
         $venta = DB::transaction(function () use ($cantidades, $request, $datos) {
+            // Una cotización solo se puede convertir en venta una vez (lock: dos cajas a la vez).
+            $cotizacion = ! empty($datos['cotizacion_id'])
+                ? Cotizacion::lockForUpdate()->find($datos['cotizacion_id'])
+                : null;
+
+            if ($cotizacion && ! $cotizacion->esEditable()) {
+                throw ValidationException::withMessages([
+                    'cotizacion_id' => "La cotización {$cotizacion->codigo} ya se convirtió en venta.",
+                ]);
+            }
+
             // lockForUpdate bloquea estas filas hasta cerrar la transacción:
             // sin esto, dos cajas vendiendo a la vez pueden dejar el stock negativo.
             $productos = Producto::whereIn('id', array_keys($cantidades))
@@ -181,6 +224,7 @@ class VentasController extends Controller
             $venta = Ventas::create([
                 'numero' => $this->siguienteNumero(),
                 'user_id' => $request->user()->id,
+                'cotizacion_id' => $cotizacion?->id,
                 'cliente_id' => $datos['cliente_id'] ?? null, // null = público general
                 'tipo_comprobante' => $datos['tipo_comprobante'],
                 'cliente_documento' => ($datos['cliente_documento'] ?? null) ?: $cliente?->documento,
@@ -196,6 +240,8 @@ class VentasController extends Controller
                 $venta->detalles()->create($linea);
                 $productos->get($linea['producto_id'])->decrement('stock', $linea['cantidad']);
             }
+
+            $cotizacion?->update(['estado' => 'pagada']); // "Convertida en venta"
 
             return $venta;
         });

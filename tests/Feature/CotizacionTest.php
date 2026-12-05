@@ -177,3 +177,81 @@ it('el detalle marca en rojo los productos sin stock suficiente', function () {
         ->assertSee('No se dispone del stock (3 disponibles)')
         ->assertSee('Stock agotado');
 });
+
+it('convierte la cotización en venta desde el punto de venta', function () {
+    $vendedor = User::factory()->create(['role' => 'vendedor', 'estado' => true]);
+    $producto = productoCotizable();     // stock = 5
+
+    $this->actingAs($vendedor)->post(route('admin.cotizaciones.store'), [
+        'cliente_nombre' => 'Constructora Prueba',
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 2]],
+    ]);
+    $cotizacion = Cotizacion::firstOrFail();
+
+    // 1. El detalle ofrece "Registrar venta", que lleva al punto de venta con la cotización.
+    $url = route('admin.vender.index', ['cotizacion' => $cotizacion->id]);
+    $this->get(route('admin.cotizaciones.show', $cotizacion))
+        ->assertOk()
+        ->assertSee('Registrar venta')
+        ->assertSee($url, false);
+
+    // 2. El punto de venta abre con los datos de la cotización.
+    $this->get($url)->assertOk()->assertSee($cotizacion->codigo);
+
+    // 3. Al cobrar, la venta queda enlazada y la cotización pasa a "Convertida en venta".
+    $this->postJson(route('admin.ventas.store'), [
+        'tipo_comprobante' => 'nota_venta',
+        'cotizacion_id' => $cotizacion->id,
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 2]],
+    ])->assertCreated()
+        ->assertJsonPath('venta.cliente_nombre', 'Público general');
+
+    $venta = Ventas::sole();
+    expect($venta->cotizacion_id)->toBe($cotizacion->id)
+        ->and($cotizacion->fresh()->esEditable())->toBeFalse()
+        ->and($producto->fresh()->stock)->toBe(3);
+
+    $this->get(route('admin.cotizaciones.show', $cotizacion))
+        ->assertSee('Convertida en venta')
+        ->assertSee('Ver venta ' . $venta->numero)
+        ->assertDontSee('Registrar venta');
+});
+
+it('una cotización solo se puede convertir en venta una vez', function () {
+    $vendedor = User::factory()->create(['role' => 'vendedor', 'estado' => true]);
+    $producto = productoCotizable();
+
+    $this->actingAs($vendedor)->post(route('admin.cotizaciones.store'), [
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+    ]);
+    $cotizacion = Cotizacion::firstOrFail();
+
+    $venta = fn () => $this->postJson(route('admin.ventas.store'), [
+        'tipo_comprobante' => 'nota_venta',
+        'cotizacion_id' => $cotizacion->id,
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+    ]);
+
+    $venta()->assertCreated();
+    $venta()->assertUnprocessable()->assertJsonValidationErrors('cotizacion_id');
+
+    $this->get(route('admin.vender.index', ['cotizacion' => $cotizacion->id]))
+        ->assertRedirect(route('admin.cotizaciones.show', $cotizacion));
+
+    expect(Ventas::count())->toBe(1)
+        ->and($producto->fresh()->stock)->toBe(4);
+});
+
+it('no ofrece registrar la venta si falta stock', function () {
+    $vendedor = User::factory()->create(['role' => 'vendedor', 'estado' => true]);
+    $producto = productoCotizable();
+
+    $this->actingAs($vendedor)->post(route('admin.cotizaciones.store'), [
+        'items' => [['producto_id' => $producto->id, 'cantidad' => 4]],
+    ]);
+    $producto->update(['stock' => 1]);
+
+    $this->get(route('admin.cotizaciones.show', Cotizacion::firstOrFail()))
+        ->assertSee('Registrar venta (sin stock suficiente)')
+        ->assertDontSee('?cotizacion=', false);
+});
